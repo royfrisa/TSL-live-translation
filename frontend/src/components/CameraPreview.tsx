@@ -1,10 +1,12 @@
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import type { CameraState } from "../camera/cameraTypes";
 
 interface CameraPreviewProps {
   videoRef: RefObject<HTMLVideoElement | null>;
   state: CameraState;
+  /** Optional overlay (e.g. landmark canvas) rendered above the video. */
+  overlay?: ReactNode;
 }
 
 function placeholderFor(state: CameraState): string {
@@ -27,7 +29,7 @@ function placeholderFor(state: CameraState): string {
  * attach a stream at any time; the stream itself is assigned through the ref
  * (never through React props), so playback does not cause re-renders.
  */
-export default function CameraPreview({ videoRef, state }: CameraPreviewProps) {
+export default function CameraPreview({ videoRef, state, overlay }: CameraPreviewProps) {
   const placeholder = placeholderFor(state);
 
   return (
@@ -39,6 +41,7 @@ export default function CameraPreview({ videoRef, state }: CameraPreviewProps) {
         playsInline
         aria-label="Camera preview"
       />
+      {overlay}
       {placeholder && <div className="video-placeholder">{placeholder}</div>}
     </div>
   );

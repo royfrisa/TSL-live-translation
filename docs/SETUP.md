@@ -82,6 +82,10 @@ cp .env.example .env
 |---|---|---|---|
 | `VITE_API_BASE_URL` | Frontend | `http://127.0.0.1:8000` | Backend HTTP base URL |
 | `VITE_WS_URL` | Frontend | `ws://127.0.0.1:8000/ws/landmarks` | Backend WebSocket endpoint |
+| `VITE_MEDIAPIPE_MODEL_BASE_URL` | Frontend | unset (official URLs) | Base path for self-hosted model files, e.g. `/models` |
+| `VITE_MEDIAPIPE_HAND_MODEL_URL` | Frontend | unset | Per-model override for the hand model |
+| `VITE_MEDIAPIPE_POSE_MODEL_URL` | Frontend | unset | Per-model override for the pose model |
+| `VITE_MEDIAPIPE_FACE_MODEL_URL` | Frontend | unset | Per-model override for the face model |
 | `APP_ENV` | Backend | `development` | `development`, `test`, or `production` |
 | `API_HOST` | Backend | `127.0.0.1` | Bind host for `python -m app` |
 | `API_PORT` | Backend | `8000` | Bind port for `python -m app` |
@@ -161,18 +165,31 @@ frontend/src/
                          device enumeration, video attach/play
     useCamera.ts         lifecycle hook: single stream, race-safe operations,
                          device list, stop/switch/retry/select
+  mediapipe/
+    types.ts             versioned internal landmark model (tsl-landmarks-1)
+    mediapipeConfig.ts   pinned model URLs, env overrides, FPS cap
+    mediapipeLandmarkers.ts WASM fileset (bundled) + real task factories
+    landmarkerAdapter.ts independent init, detection isolation, cleanup
+    convertResults.ts    result -> internal model conversion + validation
+    frameScheduler.ts    rVFC/rAF frame source + process/skip decision
+    useLandmarks.ts      init, throttled loop, stats, subscribe, cleanup
+    overlayDrawing.ts    object-fit cover mapping + canvas rendering
   components/
     Header.tsx           brand, description, status indicators, versions
     ConnectionStatus.tsx backend connection and model readiness badges
-    CameraWorkspace.tsx  owns useCamera; composes preview, status and controls
-    CameraPreview.tsx    presentational <video> + placeholder
+    CameraWorkspace.tsx  owns camera + landmark hooks; composes the workspace
+    CameraPreview.tsx    presentational <video> + overlay slot + placeholder
     CameraControls.tsx   start/stop/switch/retry buttons + device selector
     CameraStatus.tsx     camera state badge and message
+    LandmarkOverlay.tsx  canvas overlay subscribed to landmark frames
+    LandmarkStatus.tsx   per-model status, detections, fps/latency
+    DebugPanel.tsx       developer stats + latest frame JSON copy
     CaptionPanel.tsx     Thai/English caption areas + inactive-recognition notice
     StatusMessage.tsx    accessible inline notice (alert/status roles)
   styles.css         responsive stylesheet (desktop, tablet, mobile breakpoints)
   test/setup.ts      jest-dom matchers + RTL cleanup
   test/cameraMocks.ts mocked MediaStream/track and navigator.mediaDevices helpers
+  test/landmarkFixtures.ts synthetic MediaPipe results and landmark frames
 ```
 
 Camera notes:
@@ -183,6 +200,22 @@ Camera notes:
 - The hook keeps exactly one active stream. Stale async results are discarded via operation IDs and their tracks stopped; every exit path (stop, switch, error, track end, unmount) calls `track.stop()` and clears `video.srcObject`.
 - No video is recorded, stored, or sent to the backend. Only landmark data will be transmitted in a later step.
 - Real-device compatibility is unverified: automated tests mock the camera APIs. Use [`CAMERA_MANUAL_TESTING.md`](CAMERA_MANUAL_TESTING.md) for the device matrix.
+
+## MediaPipe landmark extraction
+
+While the camera runs, MediaPipe Tasks Vision extracts hand/pose/optional face landmarks in the browser and draws them over the preview.
+
+- The WASM runtime is bundled from the installed `@mediapipe/tasks-vision` package (Vite `?url`), so no unpinned CDN is used.
+- Model assets default to the official pinned URLs. Optional local hosting:
+
+```bash
+./scripts/download_mediapipe_models.sh
+# then set VITE_MEDIAPIPE_MODEL_BASE_URL=/models in .env
+```
+
+- Face landmarks are off by default (UI toggle) because they cost extra processing.
+- Processing is capped at 15 fps, skips duplicate frames, and never overlaps inference. The debug panel (UI toggle) shows measured init time, average latency, FPS, detection rates, and device information.
+- Details: [`MEDIAPIPE.md`](MEDIAPIPE.md). Manual device checklist: [`MEDIAPIPE_MANUAL_TESTING.md`](MEDIAPIPE_MANUAL_TESTING.md).
 
 Component responsibilities:
 
