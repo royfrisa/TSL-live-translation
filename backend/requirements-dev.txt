@@ -1,0 +1,6 @@
+# Development and test dependencies. Install on top of requirements.txt.
+-r requirements.txt
+
+pytest>=8.0,<10.0
+# Starlette's TestClient relies on httpx2 (see starlette.testclient import error).
+httpx2>=2.0,<3.0

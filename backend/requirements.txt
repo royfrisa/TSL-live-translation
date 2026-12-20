@@ -1,9 +1,11 @@
+# Backend runtime dependencies (Python 3.11)
 fastapi>=0.115,<1.0
 uvicorn[standard]>=0.30,<1.0
 pydantic>=2.7,<3.0
+
+# Machine learning / data (used by the ML pipeline and later inference adapters)
 numpy>=1.26,<3.0
 pandas>=2.2,<4.0
 scikit-learn>=1.4,<2.0
 opencv-python>=4.9,<5.0
 torch>=2.3,<3.0
-pytest>=8.0,<10.0
