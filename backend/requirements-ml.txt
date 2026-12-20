@@ -1,0 +1,10 @@
+# Optional ML / data dependencies for training and future inference adapters.
+# Not required to start or test the API. Install alongside the core backend:
+#   backend/.venv/bin/python -m pip install -r backend/requirements-ml.txt
+-r requirements.txt
+
+numpy>=1.26,<3.0
+pandas>=2.2,<4.0
+scikit-learn>=1.4,<2.0
+opencv-python>=4.9,<5.0
+torch>=2.3,<3.0

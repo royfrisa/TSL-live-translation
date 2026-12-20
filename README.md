@@ -21,8 +21,10 @@
 This repository is a **development scaffold, not a TSL translator**. It contains:
 
 - A React + TypeScript + Vite frontend with a browser camera preview.
-- A FastAPI backend with a health endpoint and a placeholder WebSocket endpoint that validates landmark packets and returns `model_not_configured`.
+- A FastAPI backend with validated configuration, a typed `/api/health` endpoint, consistent JSON error envelopes, and a WebSocket endpoint (`/ws/landmarks`) that safely validates landmark packets and returns `model_not_configured`.
 - A modular inference interface awaiting a trained, validated model.
+- A lightweight API environment (no PyTorch/OpenCV) plus an optional ML dependency group.
+- A GitHub Actions CI workflow running backend and frontend checks.
 - No trained recognition model, no real caption vocabulary, and no third-party datasets or weights.
 
 The system does **not** support continuous TSL translation. Do not rely on it for live interpretation or safety-critical communication.
@@ -43,13 +45,33 @@ Architectural rules: camera and landmark extraction stay in the browser; raw vid
 
 ```text
 backend/            FastAPI service (app/, requirements*.txt, pytest.ini)
+  app/main.py       create_app() factory + ASGI `app`
+  app/config.py     validated Settings (env vars + root .env)
+  app/errors.py     consistent HTTP error envelope
+  app/api/          health route, WebSocket route, router aggregation
+  app/schemas/      Pydantic request/response models
+  app/services/     inference adapter interface (placeholder)
 frontend/           React + TypeScript + Vite app (unit tests colocated in src/)
 ml/                 ML workspace: data/, notebooks/, src/, training/, artifacts/ (empty placeholders; ignored)
 tests/backend/      Pytest suite
 tests/integration/  Cross-module integration tests (added in later steps)
 docs/               Documentation (start with docs/SETUP.md)
 scripts/            setup_macos.sh, test_all.sh
+.github/workflows/  CI workflow (backend tests, frontend typecheck/test/build)
 .env.example        Environment variable template (copy to .env)
+```
+
+## Backend dependencies
+
+| File | Contents | Needed by |
+|---|---|---|
+| `backend/requirements.txt` | FastAPI, Uvicorn, Pydantic, pydantic-settings | Every backend environment |
+| `backend/requirements-dev.txt` | Core + pytest, httpx2 | All developers and CI |
+| `backend/requirements-ml.txt` | Core + numpy, pandas, scikit-learn, opencv-python, torch | ML / inference work only |
+
+```bash
+backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt   # API + tests
+backend/.venv/bin/python -m pip install -r backend/requirements-ml.txt    # optional ML stack
 ```
 
 ## Requirements
@@ -63,14 +85,15 @@ scripts/            setup_macos.sh, test_all.sh
 
 ```bash
 chmod +x scripts/setup_macos.sh scripts/test_all.sh
-./scripts/setup_macos.sh
+./scripts/setup_macos.sh            # lightweight backend + frontend
+./scripts/setup_macos.sh --with-ml  # also install the optional ML stack
 ```
 
 Then start the backend and frontend in two terminals:
 
 ```bash
-# Terminal 1 — backend
-cd backend && .venv/bin/uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+# Terminal 1 — backend (uses API_HOST / API_PORT from .env; reloads when APP_ENV=development)
+cd backend && .venv/bin/python -m app
 
 # Terminal 2 — frontend
 cd frontend && npm run dev
@@ -78,7 +101,9 @@ cd frontend && npm run dev
 
 Open <http://127.0.0.1:5173>. Health check: <http://127.0.0.1:8000/api/health>. API docs: <http://127.0.0.1:8000/docs>.
 
-The setup script locates Python 3.11 (`PYTHON_BIN`, `python3.11`, or `uv`), creates `backend/.venv`, installs backend runtime + dev dependencies, copies `.env.example` to `.env` when missing, and runs `npm install` in `frontend/`.
+The setup script locates Python 3.11 (`PYTHON_BIN`, `python3.11`, or `uv`), creates `backend/.venv`, installs the lightweight backend + test dependencies (ML packages only with `--with-ml`), copies `.env.example` to `.env` when missing, and runs `npm install` in `frontend/`.
+
+Backend configuration is read from environment variables (which override the root `.env`) and validated at startup: `APP_ENV`, `API_HOST`, `API_PORT`, and `CORS_ORIGINS`.
 
 For manual setup, environment variables, and troubleshooting, see [`docs/SETUP.md`](docs/SETUP.md).
 
@@ -94,6 +119,8 @@ For manual setup, environment variables, and troubleshooting, see [`docs/SETUP.m
 | Frontend type check | `cd frontend && npm run typecheck` |
 | Frontend unit tests (Vitest + Testing Library) | `cd frontend && npm test` |
 | Frontend production build | `cd frontend && npm run build` |
+
+GitHub Actions runs the same checks on pushes to `main` and `agent/tsl-mvp-foundation` and on every pull request (see `.github/workflows/ci.yml`).
 
 ## MVP scope boundaries
 
