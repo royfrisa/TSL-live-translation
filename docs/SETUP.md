@@ -154,22 +154,41 @@ frontend/src/
                      response validation, typed HealthCheckError
   hooks/
     useBackendHealth.ts  connection + model state, mount fetch, abort on unmount, retry
+  camera/
+    cameraTypes.ts       CameraState union, CameraDevice, busy/active helpers
+    cameraErrors.ts      browser error -> CameraErrorKind + user-facing copy
+    cameraService.ts     getUserMedia wrappers, constraints, track cleanup,
+                         device enumeration, video attach/play
+    useCamera.ts         lifecycle hook: single stream, race-safe operations,
+                         device list, stop/switch/retry/select
   components/
     Header.tsx           brand, description, status indicators, versions
     ConnectionStatus.tsx backend connection and model readiness badges
-    CameraWorkspace.tsx  framing guidance around the camera preview
-    CameraPreview.tsx    existing camera start/stop/preview logic (preserved)
+    CameraWorkspace.tsx  owns useCamera; composes preview, status and controls
+    CameraPreview.tsx    presentational <video> + placeholder
+    CameraControls.tsx   start/stop/switch/retry buttons + device selector
+    CameraStatus.tsx     camera state badge and message
     CaptionPanel.tsx     Thai/English caption areas + inactive-recognition notice
     StatusMessage.tsx    accessible inline notice (alert/status roles)
   styles.css         responsive stylesheet (desktop, tablet, mobile breakpoints)
   test/setup.ts      jest-dom matchers + RTL cleanup
+  test/cameraMocks.ts mocked MediaStream/track and navigator.mediaDevices helpers
 ```
+
+Camera notes:
+
+- Camera permission is requested **only** after an explicit user action (Start/Retry), never on page load.
+- Browsers require a **secure context** for camera access: `https://` or `http://localhost` / `http://127.0.0.1`.
+- Constraints use `ideal` values (1280×720, flexible frame rate), front camera by default, `audio: false`; a selected device uses `deviceId: { exact }`.
+- The hook keeps exactly one active stream. Stale async results are discarded via operation IDs and their tracks stopped; every exit path (stop, switch, error, track end, unmount) calls `track.stop()` and clears `video.srcObject`.
+- No video is recorded, stored, or sent to the backend. Only landmark data will be transmitted in a later step.
+- Real-device compatibility is unverified: automated tests mock the camera APIs. Use [`CAMERA_MANUAL_TESTING.md`](CAMERA_MANUAL_TESTING.md) for the device matrix.
 
 Component responsibilities:
 
 - **Header** shows the project name, description, connection/model indicators, and frontend/API versions (API version only when connected).
 - **ConnectionStatus** renders two independent badges: `Backend: Connecting|Connected|Unavailable` and `Recognition model: Not configured|Ready|Unknown`.
-- **CameraWorkspace** wraps the preserved `CameraPreview` with framing instructions; camera device handling is unchanged.
+- **CameraWorkspace** owns the camera lifecycle through `useCamera`; **CameraPreview**, **CameraControls**, and **CameraStatus** are presentational. Camera state is independent from backend/model state, so the preview works while the backend is offline.
 - **CaptionPanel** renders separate Thai (`lang="th"`) and English (`lang="en"`) areas. Without a prediction it shows an explicit “sign recognition is not configured” placeholder; it never fabricates captions.
 - **StatusMessage** is the shared notice component; errors use `role="alert"`, other variants `role="status"`.
 

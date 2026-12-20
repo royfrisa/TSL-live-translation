@@ -158,9 +158,42 @@ button:focus-visible { outline: 3px solid #7cc4cc; outline-offset: 2px; }
   background: #edf2f5;
   color: #526b7a;
 }
-.status-running { background: #e5f6ef; color: #16764d; }
+/* Camera subsystem */
+.camera-panel { display: flex; flex-direction: column; gap: 14px; }
+.camera-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.camera-status .helper-text { margin: 0; min-height: 0; flex: 1 1 220px; }
+.status-idle { background: #edf2f5; color: #526b7a; }
+.status-requesting_permission,
+.status-initializing,
+.status-switching { background: #fff6df; color: #936400; }
+.status-active { background: #e5f6ef; color: #16764d; }
 .status-error { background: #fff0ec; color: #b54732; }
-.status-starting { background: #fff6df; color: #936400; }
+.camera-controls { display: flex; flex-direction: column; gap: 12px; }
+.camera-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.camera-select {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: 340px;
+  color: #526b7a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.camera-select select {
+  padding: 10px 12px;
+  border: 1px solid #cfdde5;
+  border-radius: 10px;
+  background: white;
+  color: #102a43;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.camera-select select:focus-visible { outline: 3px solid #7cc4cc; outline-offset: 2px; }
 .video-frame {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -178,7 +211,6 @@ button:focus-visible { outline: 3px solid #7cc4cc; outline-offset: 2px; }
   text-align: center;
   padding: 15px;
 }
-.camera-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 .helper-text { margin: 12px 0 0; min-height: 36px; color: #526b7a; font-size: 12px; line-height: 1.5; }
 
 /* ---------- Captions ---------- */
