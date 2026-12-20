@@ -1,37 +1,64 @@
 #!/usr/bin/env bash
+# One-command local development setup for macOS (and Linux with equivalent tools).
+# Creates backend/.venv (Python 3.11), installs backend + frontend dependencies,
+# and creates a local .env from .env.example if one does not exist.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-command -v node >/dev/null 2>&1 || { echo "Node.js 20+ is required. Install it and retry."; exit 1; }
-command -v npm >/dev/null 2>&1 || { echo "npm is required. Install Node.js 20+ and retry."; exit 1; }
-
-PYTHON_BIN="${PYTHON_BIN:-$(command -v python3.11 || command -v python3 || true)}"
-if [[ -z "$PYTHON_BIN" ]]; then
-  echo "Python 3.11 is required. Install it and retry."
+# --- Node.js 20+ -----------------------------------------------------------------
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+  echo "Node.js 20+ and npm are required. Install them and retry." >&2
+  exit 1
+fi
+NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
+if (( NODE_MAJOR < 20 )); then
+  echo "Node.js 20+ is required (detected $(node --version))." >&2
   exit 1
 fi
 
+# --- Python 3.11 -----------------------------------------------------------------
+# Preference order: explicit PYTHON_BIN, python3.11 on PATH, then `uv` (if installed).
+PYTHON_BIN="${PYTHON_BIN:-$(command -v python3.11 || true)}"
+if [[ -z "$PYTHON_BIN" ]] && command -v uv >/dev/null 2>&1; then
+  echo "Python 3.11 not found on PATH; asking uv to provide it..."
+  uv python install 3.11
+  PYTHON_BIN="$(uv python find 3.11)"
+fi
+if [[ -z "$PYTHON_BIN" ]]; then
+  echo "Python 3.11 is required but was not found." >&2
+  echo "Options:" >&2
+  echo "  - Homebrew: brew install python@3.11 && export PATH=\"\$(brew --prefix python@3.11)/bin:\$PATH\"" >&2
+  echo "  - uv:       curl -LsSf https://astral.sh/uv/install.sh | sh  (then rerun this script)" >&2
+  echo "  - Or rerun with PYTHON_BIN=/path/to/python3.11 ./scripts/setup_macos.sh" >&2
+  exit 1
+fi
 PY_VERSION="$("$PYTHON_BIN" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 if [[ "$PY_VERSION" != "3.11" ]]; then
-  echo "This setup is pinned to Python 3.11.x; detected Python $PY_VERSION at $PYTHON_BIN."
-  echo "Install Python 3.11, then retry. With Homebrew, try:"
-  echo '  brew install python@3.11'
-  echo '  export PATH="$(brew --prefix python@3.11)/bin:$PATH"'
+  echo "This setup is pinned to Python 3.11.x; detected Python $PY_VERSION at $PYTHON_BIN." >&2
   exit 1
 fi
 
 if [[ ! -d backend/.venv ]]; then
   "$PYTHON_BIN" -m venv backend/.venv
 fi
+# shellcheck disable=SC1091
 source backend/.venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements-dev.txt
 
+# --- Local environment file ------------------------------------------------------
+if [[ ! -f .env ]]; then
+  cp .env.example .env
+  echo "Created .env from .env.example (edit it if your ports or URLs differ)."
+fi
+
+# --- Frontend --------------------------------------------------------------------
 echo "Installing frontend dependencies..."
 (cd frontend && npm install)
 
-echo "\nSetup complete. Start backend and frontend in separate Terminal windows."
-echo "Backend: source backend/.venv/bin/activate && cd backend && uvicorn app.main:app --reload --host 127.0.0.1 --port 8000"
-echo "Frontend: cd frontend && npm run dev"
+printf '\nSetup complete. Start the backend and frontend in two separate terminals:\n'
+printf '  Backend:  cd backend && .venv/bin/uvicorn app.main:app --reload --host 127.0.0.1 --port 8000\n'
+printf '  Frontend: cd frontend && npm run dev\n'
+printf 'Then open http://127.0.0.1:5173\n'

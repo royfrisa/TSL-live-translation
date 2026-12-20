@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Datasets / media / personal data
+ml/data/raw/**
+!ml/data/raw/.gitkeep
+ml/data/processed/**
+!ml/data/processed/.gitkeep
+ml/data/annotations/private/**
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.jpg
+*.jpeg
+*.png
+*.heic
+
+# Model weights and binary artifacts
+*.pt
+*.pth
+*.onnx
+*.tflite
+*.task
+ml/artifacts/**
+!ml/artifacts/.gitkeep
+
+# Logs
+*.log
