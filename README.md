@@ -20,7 +20,7 @@
 
 This repository is a **development scaffold, not a TSL translator**. It contains:
 
-- A React + TypeScript + Vite frontend with a browser camera preview, backend connection status, and bilingual caption panels.
+- A React + TypeScript + Vite frontend with a browser camera preview, backend connection status, bilingual caption panels, and browser-side MediaPipe hand/pose/face landmark extraction with a canvas overlay.
 - A FastAPI backend with validated configuration, a typed `/api/health` endpoint, consistent JSON error envelopes, and a WebSocket endpoint (`/ws/landmarks`) that safely validates landmark packets and returns `model_not_configured`.
 - A modular inference interface awaiting a trained, validated model.
 - A lightweight API environment (no PyTorch/OpenCV) plus an optional ML dependency group.
@@ -57,8 +57,13 @@ frontend/           React + TypeScript + Vite app (unit tests colocated in src/)
   src/services/        healthService.ts (fetch /api/health, timeout, validation)
   src/hooks/           useBackendHealth.ts (connection + model state)
   src/camera/          cameraService.ts, cameraErrors.ts, cameraTypes.ts, useCamera.ts
+  src/mediapipe/       types.ts (versioned landmark model), mediapipeConfig.ts,
+                       mediapipeLandmarkers.ts (WASM + task factories),
+                       landmarkerAdapter.ts, convertResults.ts, frameScheduler.ts,
+                       useLandmarks.ts, overlayDrawing.ts
   src/components/      Header, ConnectionStatus, CameraWorkspace,
                        CameraPreview, CameraControls, CameraStatus,
+                       LandmarkOverlay, LandmarkStatus, DebugPanel,
                        CaptionPanel, StatusMessage
   src/styles.css       responsive stylesheet (no UI framework)
 ml/                 ML workspace: data/, notebooks/, src/, training/, artifacts/ (empty placeholders; ignored)
@@ -160,6 +165,17 @@ Camera access uses `navigator.mediaDevices.getUserMedia()` and is requested **on
 - `src/components/CameraPreview.tsx`, `CameraControls.tsx`, `CameraStatus.tsx` — presentation only.
 
 Physical device compatibility has **not** been verified: automated tests use mocked camera APIs. Use [`docs/CAMERA_MANUAL_TESTING.md`](docs/CAMERA_MANUAL_TESTING.md) for the desktop/tablet/mobile checklist.
+
+### MediaPipe landmark extraction
+
+While the camera is active, the browser runs MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, WASM bundled from the installed package) to extract hand, pose, and optional face landmarks and draws them on a canvas overlay above the preview.
+
+- Hand Landmarker (up to 2 hands), Pose Landmarker (1 pose) run by default; Face Landmarker (1 face, blendshapes) is toggled in the UI.
+- Models load independently: a failing face model never blocks hands or pose, and the camera preview always keeps working.
+- Output is converted into a versioned internal model (`tsl-landmarks-1`) that preserves normalized vs. world coordinates, visibility/presence, and handedness.
+- Processing is throttled (15 fps default), skips duplicate frames, never overlaps inference, and stops with the camera.
+- Model assets come from the official pinned MediaPipe URLs; see [`docs/MEDIAPIPE.md`](docs/MEDIAPIPE.md) for provenance, licensing, local hosting, and performance measurement.
+- This is **landmark extraction only**: no sign recognition, gloss prediction, translation, or backend transmission yet. Real-device behaviour is unverified; use [`docs/MEDIAPIPE_MANUAL_TESTING.md`](docs/MEDIAPIPE_MANUAL_TESTING.md).
 
 ## MVP scope boundaries
 

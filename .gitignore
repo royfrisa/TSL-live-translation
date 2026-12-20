@@ -49,6 +49,8 @@ ml/data/annotations/private/**
 *.task
 ml/artifacts/**
 !ml/artifacts/.gitkeep
+# Locally downloaded MediaPipe models (see scripts/download_mediapipe_models.sh)
+frontend/public/models/
 
 # Logs
 *.log
