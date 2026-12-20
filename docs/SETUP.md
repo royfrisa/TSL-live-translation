@@ -4,26 +4,44 @@ This guide sets up the TSL Live Translation MVP for local development.
 
 ## Requirements
 
-- Python 3.11.x (backend, ML)
+- Python 3.11.x (backend)
 - Node.js 20 or newer and npm (frontend)
 - Git
 - A modern browser with camera support (Chrome, Edge, Safari, Firefox)
 - macOS 13+ for the automated setup script; Linux and Windows can follow the manual steps
 
+## Backend dependency groups
+
+The backend keeps the API runtime lightweight so it can start without downloading the ML stack.
+
+| File | Contents | Who needs it |
+|---|---|---|
+| `backend/requirements.txt` | `fastapi`, `uvicorn[standard]`, `pydantic`, `pydantic-settings` | Every backend environment |
+| `backend/requirements-dev.txt` | Core runtime + `pytest`, `httpx2` (test client) | Every developer and CI |
+| `backend/requirements-ml.txt` | Core runtime + `numpy`, `pandas`, `scikit-learn`, `opencv-python`, `torch` | Developer 1 (ML/Data) and inference work |
+
+The API and its tests never import the ML packages. Install the ML group only when you need it:
+
+```bash
+backend/.venv/bin/python -m pip install -r backend/requirements-ml.txt
+```
+
 ## One-command setup (macOS / Linux)
 
 ```bash
 chmod +x scripts/setup_macos.sh scripts/test_all.sh
-./scripts/setup_macos.sh
+./scripts/setup_macos.sh            # core backend + frontend (lightweight, no torch/opencv)
+./scripts/setup_macos.sh --with-ml  # also install the optional ML stack
 ```
 
 The script:
 
 1. Checks Node.js >= 20.
 2. Finds Python 3.11 (`PYTHON_BIN`, then `python3.11`, then `uv python install 3.11` if `uv` is available).
-3. Creates `backend/.venv` and installs `backend/requirements-dev.txt` (runtime + test dependencies).
-4. Copies `.env.example` to `.env` if `.env` does not exist.
-5. Runs `npm install` in `frontend/`.
+3. Creates `backend/.venv` and installs `backend/requirements-dev.txt`.
+4. Installs `backend/requirements-ml.txt` only when `--with-ml` is passed.
+5. Copies `.env.example` to `.env` if `.env` does not exist.
+6. Runs `npm install` in `frontend/`.
 
 If Python 3.11 is missing and `uv` is not installed:
 
@@ -42,10 +60,8 @@ export PATH="$(brew --prefix python@3.11)/bin:$PATH"
 python3.11 -m venv backend/.venv
 source backend/.venv/bin/activate        # Windows: backend\.venv\Scripts\activate
 python -m pip install --upgrade pip
-python -m pip install -r backend/requirements-dev.txt
+python -m pip install -r backend/requirements-dev.txt   # add -r backend/requirements-ml.txt for ML work
 ```
-
-`backend/requirements.txt` contains runtime dependencies only. `backend/requirements-dev.txt` adds `pytest` and `httpx2` (required by Starlette's `TestClient`).
 
 ### Frontend
 
@@ -66,13 +82,27 @@ cp .env.example .env
 |---|---|---|---|
 | `VITE_API_BASE_URL` | Frontend | `http://127.0.0.1:8000` | Backend HTTP base URL |
 | `VITE_WS_URL` | Frontend | `ws://127.0.0.1:8000/ws/landmarks` | Backend WebSocket endpoint |
-| `APP_ENV` | Backend | `development` | Runtime environment name |
+| `APP_ENV` | Backend | `development` | `development`, `test`, or `production` |
+| `API_HOST` | Backend | `127.0.0.1` | Bind host for `python -m app` |
+| `API_PORT` | Backend | `8000` | Bind port for `python -m app` |
+| `CORS_ORIGINS` | Backend | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated exact browser origins allowed by CORS |
 
-Vite is configured with `envDir: ".."`, so it reads `VITE_*` values from the repository-root `.env` file. Never commit `.env`; only `.env.example` is tracked.
+Notes:
+
+- Vite is configured with `envDir: ".."`, so it reads `VITE_*` values from the repository-root `.env` file.
+- Backend variables are loaded and validated by `backend/app/config.py` (Pydantic Settings). Process environment variables override `.env` values. Invalid values (unknown `APP_ENV`, non-numeric `API_PORT`, `*` or malformed `CORS_ORIGINS`) stop startup with a validation error instead of being silently ignored.
+- Never commit `.env`; only `.env.example` is tracked.
 
 ## Running the app
 
-Terminal 1 — backend:
+Terminal 1 — backend (reads `API_HOST` / `API_PORT` from configuration; auto-reloads when `APP_ENV=development`):
+
+```bash
+cd backend
+.venv/bin/python -m app
+```
+
+Equivalent explicit command:
 
 ```bash
 cd backend
@@ -90,6 +120,26 @@ npm run dev
 ```
 
 Open <http://127.0.0.1:5173>.
+
+## Backend structure and API conventions
+
+```text
+backend/app/
+  main.py          create_app() factory + module-level `app = create_app()`
+  config.py        validated Settings (env vars + root .env)
+  errors.py        HTTP error handlers (consistent error envelope)
+  __main__.py      `python -m app` development runner
+  api/
+    router.py      aggregates HTTP + WebSocket routes
+    health.py      GET /api/health
+    websocket.py   WS  /ws/landmarks
+  schemas/         Pydantic request/response models
+  services/        model inference interface (placeholder adapter)
+```
+
+- **Health**: `GET /api/health` returns `{"status","service","version","environment","model"}`. `model` is `"not_configured"` until a validated model is integrated.
+- **HTTP errors**: every non-2xx response uses `{"error": {"code", "message", "details"?}}`. Validation errors return `422` with `code: "validation_error"` and sanitized `loc`/`msg`/`type` details; internal exceptions return a generic `500` without stack traces or internal messages.
+- **WebSocket** `/ws/landmarks`: accepts JSON text frames shaped as `LandmarkPacket` (`schema_version` `"0.1"`). Valid packets receive a `PredictionResponse` (`no_sign_detected` when no hand is tracked, `model_not_configured` until a model is supplied). Invalid JSON, non-object JSON, binary frames, and schema violations receive a `WebSocketErrorResponse` (`type: "error"`, `status: "invalid_packet"`) and keep the connection open. A failing inference adapter produces `status: "internal_error"` without dropping the stream. Closing the socket ends the handler cleanly.
 
 ## Running tests and checks
 
@@ -113,16 +163,26 @@ cd frontend && npm test
 cd frontend && npm run build
 ```
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to `main` and `agent/tsl-mvp-foundation` and on every pull request:
+
+- **Backend job**: Python 3.11, installs `backend/requirements-dev.txt` (lightweight, no ML stack), runs `python -m pytest`.
+- **Frontend job**: Node.js 24, `npm ci` from `frontend/package-lock.json`, `npm run typecheck`, `npm test`, `npm run build`.
+
+The workflow uses read-only repository permissions and no secrets. Validate it locally with [actionlint](https://github.com/rhysd/actionlint): `actionlint .github/workflows/ci.yml`.
+
 ## Repository layout
 
 ```text
-backend/            FastAPI app (runtime code in app/, requirements, pytest.ini)
+backend/            FastAPI app (runtime code in app/, requirements*.txt, pytest.ini)
 frontend/           React + TypeScript + Vite app; unit tests colocated in src/
 ml/                 ML workspace (data/, notebooks/, src/, training/, artifacts/) — no real data committed
 tests/backend/      Pytest suite
 tests/integration/  Cross-module integration tests (later steps)
 docs/               Setup and architecture documentation
-scripts/            Setup and test helper scripts
+scripts/            setup_macos.sh, test_all.sh
+.github/workflows/  CI workflow
 ```
 
 The `ml/data/*/` and `ml/artifacts/` directories are git-ignored except for `.gitkeep` placeholders. Do not commit raw recordings, private annotations, or model weights.
@@ -131,7 +191,9 @@ The `ml/data/*/` and `ml/artifacts/` directories are git-ignored except for `.gi
 
 - **`Python 3.11 is required`**: install Python 3.11 (see above) or pass `PYTHON_BIN=/path/to/python3.11 ./scripts/setup_macos.sh`.
 - **`starlette.testclient requires httpx2`**: install dev requirements with `backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt`.
+- **Backend fails to start with a validation error**: one of `APP_ENV`, `API_PORT`, `API_HOST`, or `CORS_ORIGINS` in your shell or `.env` is invalid; the error message names the field.
+- **Browser blocked by CORS**: add the exact origin (scheme, host, port) to `CORS_ORIGINS`. Wildcards are rejected; restart the backend after editing `.env`.
 - **`npm warn install-scripts esbuild`**: recent npm versions restrict postinstall scripts by default. `vite build` still works; if esbuild fails to run, approve it with `npm install-scripts approve esbuild` (or `npm approve-scripts esbuild` depending on your npm version).
 - **Camera does not start**: browsers only allow camera access in secure contexts. Use `http://localhost` / `http://127.0.0.1` or HTTPS, and grant camera permission.
-- **Port already in use**: stop the other process or change `--port` for uvicorn (and update `.env` URLs accordingly).
+- **Port already in use**: stop the other process or change `API_PORT` (and update `VITE_*` URLs in `.env` accordingly).
 - **Privacy**: camera frames stay in the browser; the MVP architecture sends only landmark data to the backend.

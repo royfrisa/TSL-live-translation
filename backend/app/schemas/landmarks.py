@@ -1,4 +1,5 @@
 from typing import Any, Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -26,3 +27,14 @@ class PredictionResponse(BaseModel):
     thai_caption: str | None = None
     english_caption: str | None = None
     model_version: str | None = None
+
+
+class WebSocketErrorResponse(BaseModel):
+    """Structured error sent over an open WebSocket; the connection stays open."""
+
+    schema_version: Literal["0.1"] = "0.1"
+    type: Literal["error"] = "error"
+    status: Literal["invalid_packet", "internal_error"]
+    message: str
+    # Sanitized validation issues: loc, msg, type only (never raw input).
+    detail: list[dict[str, Any]] = Field(default_factory=list)
