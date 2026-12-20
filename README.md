@@ -56,8 +56,10 @@ frontend/           React + TypeScript + Vite app (unit tests colocated in src/)
   src/types/api.ts     shared API types (HealthResponse, status unions)
   src/services/        healthService.ts (fetch /api/health, timeout, validation)
   src/hooks/           useBackendHealth.ts (connection + model state)
+  src/camera/          cameraService.ts, cameraErrors.ts, cameraTypes.ts, useCamera.ts
   src/components/      Header, ConnectionStatus, CameraWorkspace,
-                       CameraPreview (preserved), CaptionPanel, StatusMessage
+                       CameraPreview, CameraControls, CameraStatus,
+                       CaptionPanel, StatusMessage
   src/styles.css       responsive stylesheet (no UI framework)
 ml/                 ML workspace: data/, notebooks/, src/, training/, artifacts/ (empty placeholders; ignored)
 tests/backend/      Pytest suite
@@ -147,6 +149,17 @@ The app is a plain React + TypeScript + Vite project with no UI framework.
 Backend integration: `healthService.ts` calls `GET ${VITE_API_BASE_URL}/api/health` with a timeout (`AbortController`), validates the response against `HealthResponse`, and distinguishes network, timeout, HTTP, invalid-response, and configuration failures. `useBackendHealth` keeps **backend connectivity** separate from **recognition-model readiness**, so `model: "not_configured"` from a healthy backend shows as “Backend: Connected / Recognition model: Not configured” rather than an outage. Only `VITE_*` values reach the browser bundle: never put secrets there.
 
 Known frontend limitations: no MediaPipe/landmark extraction, no WebSocket client, and no recognition or caption dictionary yet. Caption panels are placeholders ready for future prediction events. Responsive behaviour is implemented with CSS media queries and documented viewport targets, but automated tests only cover DOM structure; physical-device layout (iPad, phones) requires manual verification.
+
+### Camera
+
+Camera access uses `navigator.mediaDevices.getUserMedia()` and is requested **only** after the user presses **Start camera**. Video stays on the device: nothing is recorded, stored, or uploaded. Camera requires a secure context (`https://` or `localhost`).
+
+- `src/camera/cameraService.ts` — thin MediaDevices wrappers (capability check, constraints, stream request, track cleanup, device enumeration, video attach/play).
+- `src/camera/cameraErrors.ts` — maps browser errors (`NotAllowedError`, `NotFoundError`, `NotReadableError`, `OverconstrainedError`, …) to typed kinds and user-facing copy; raw exceptions are never shown.
+- `src/camera/useCamera.ts` — lifecycle state machine (`idle`, `requesting_permission`, `initializing`, `switching`, `active`, `error`) with a single active stream, operation IDs to discard stale async results, and track cleanup on stop/switch/error/unmount.
+- `src/components/CameraPreview.tsx`, `CameraControls.tsx`, `CameraStatus.tsx` — presentation only.
+
+Physical device compatibility has **not** been verified: automated tests use mocked camera APIs. Use [`docs/CAMERA_MANUAL_TESTING.md`](docs/CAMERA_MANUAL_TESTING.md) for the desktop/tablet/mobile checklist.
 
 ## MVP scope boundaries
 

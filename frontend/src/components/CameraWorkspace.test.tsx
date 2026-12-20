@@ -1,10 +1,15 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import CameraWorkspace from "./CameraWorkspace";
+import { restoreMediaDevices, stubMediaDevices } from "../test/cameraMocks";
+
+afterEach(() => {
+  restoreMediaDevices();
+});
 
 describe("CameraWorkspace", () => {
-  it("renders framing guidance around the preserved camera preview", () => {
+  it("renders framing guidance around the camera preview", () => {
     render(<CameraWorkspace />);
 
     expect(
@@ -20,5 +25,13 @@ describe("CameraWorkspace", () => {
 
     expect(screen.getByText(/camera is off/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /stop camera/i })).toBeDisabled();
+  });
+
+  it("does not request camera permission on mount", () => {
+    const mediaDevices = stubMediaDevices();
+
+    render(<CameraWorkspace />);
+
+    expect(mediaDevices.getUserMedia).not.toHaveBeenCalled();
   });
 });
