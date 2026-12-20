@@ -20,7 +20,7 @@
 
 This repository is a **development scaffold, not a TSL translator**. It contains:
 
-- A React + TypeScript + Vite frontend with a browser camera preview.
+- A React + TypeScript + Vite frontend with a browser camera preview, backend connection status, and bilingual caption panels.
 - A FastAPI backend with validated configuration, a typed `/api/health` endpoint, consistent JSON error envelopes, and a WebSocket endpoint (`/ws/landmarks`) that safely validates landmark packets and returns `model_not_configured`.
 - A modular inference interface awaiting a trained, validated model.
 - A lightweight API environment (no PyTorch/OpenCV) plus an optional ML dependency group.
@@ -52,6 +52,13 @@ backend/            FastAPI service (app/, requirements*.txt, pytest.ini)
   app/schemas/      Pydantic request/response models
   app/services/     inference adapter interface (placeholder)
 frontend/           React + TypeScript + Vite app (unit tests colocated in src/)
+  src/App.tsx          page composition (header, workspace, footer)
+  src/types/api.ts     shared API types (HealthResponse, status unions)
+  src/services/        healthService.ts (fetch /api/health, timeout, validation)
+  src/hooks/           useBackendHealth.ts (connection + model state)
+  src/components/      Header, ConnectionStatus, CameraWorkspace,
+                       CameraPreview (preserved), CaptionPanel, StatusMessage
+  src/styles.css       responsive stylesheet (no UI framework)
 ml/                 ML workspace: data/, notebooks/, src/, training/, artifacts/ (empty placeholders; ignored)
 tests/backend/      Pytest suite
 tests/integration/  Cross-module integration tests (added in later steps)
@@ -116,11 +123,30 @@ For manual setup, environment variables, and troubleshooting, see [`docs/SETUP.m
 | Check | Command |
 |---|---|
 | Backend tests (Pytest) | `cd backend && .venv/bin/python -m pytest` |
+| Frontend lint (ESLint) | `cd frontend && npm run lint` |
 | Frontend type check | `cd frontend && npm run typecheck` |
 | Frontend unit tests (Vitest + Testing Library) | `cd frontend && npm test` |
 | Frontend production build | `cd frontend && npm run build` |
 
-GitHub Actions runs the same checks on pushes to `main` and `agent/tsl-mvp-foundation` and on every pull request (see `.github/workflows/ci.yml`).
+GitHub Actions runs the same checks on pushes to `main` and `agent/**` branches and on every pull request (see `.github/workflows/ci.yml`).
+
+## Frontend
+
+The app is a plain React + TypeScript + Vite project with no UI framework.
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Start the Vite dev server on <http://127.0.0.1:5173> |
+| `npm run lint` | ESLint (flat config, TypeScript + React hooks/refresh rules) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest + React Testing Library (run once) |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run build` | Type check, then production build |
+| `npm run preview` | Serve the production build |
+
+Backend integration: `healthService.ts` calls `GET ${VITE_API_BASE_URL}/api/health` with a timeout (`AbortController`), validates the response against `HealthResponse`, and distinguishes network, timeout, HTTP, invalid-response, and configuration failures. `useBackendHealth` keeps **backend connectivity** separate from **recognition-model readiness**, so `model: "not_configured"` from a healthy backend shows as “Backend: Connected / Recognition model: Not configured” rather than an outage. Only `VITE_*` values reach the browser bundle: never put secrets there.
+
+Known frontend limitations: no MediaPipe/landmark extraction, no WebSocket client, and no recognition or caption dictionary yet. Caption panels are placeholders ready for future prediction events. Responsive behaviour is implemented with CSS media queries and documented viewport targets, but automated tests only cover DOM structure; physical-device layout (iPad, phones) requires manual verification.
 
 ## MVP scope boundaries
 

@@ -141,6 +141,50 @@ backend/app/
 - **HTTP errors**: every non-2xx response uses `{"error": {"code", "message", "details"?}}`. Validation errors return `422` with `code: "validation_error"` and sanitized `loc`/`msg`/`type` details; internal exceptions return a generic `500` without stack traces or internal messages.
 - **WebSocket** `/ws/landmarks`: accepts JSON text frames shaped as `LandmarkPacket` (`schema_version` `"0.1"`). Valid packets receive a `PredictionResponse` (`no_sign_detected` when no hand is tracked, `model_not_configured` until a model is supplied). Invalid JSON, non-object JSON, binary frames, and schema violations receive a `WebSocketErrorResponse` (`type: "error"`, `status: "invalid_packet"`) and keep the connection open. A failing inference adapter produces `status: "internal_error"` without dropping the stream. Closing the socket ends the handler cleanly.
 
+## Frontend structure
+
+```text
+frontend/src/
+  main.tsx           React entry point
+  App.tsx            page composition: Header, workspace, error state, footer
+  config.ts          APP_VERSION (injected from package.json by Vite)
+  types/api.ts       HealthResponse + connection/model/error unions
+  services/
+    healthService.ts GET /api/health client: URL joining, AbortController timeout,
+                     response validation, typed HealthCheckError
+  hooks/
+    useBackendHealth.ts  connection + model state, mount fetch, abort on unmount, retry
+  components/
+    Header.tsx           brand, description, status indicators, versions
+    ConnectionStatus.tsx backend connection and model readiness badges
+    CameraWorkspace.tsx  framing guidance around the camera preview
+    CameraPreview.tsx    existing camera start/stop/preview logic (preserved)
+    CaptionPanel.tsx     Thai/English caption areas + inactive-recognition notice
+    StatusMessage.tsx    accessible inline notice (alert/status roles)
+  styles.css         responsive stylesheet (desktop, tablet, mobile breakpoints)
+  test/setup.ts      jest-dom matchers + RTL cleanup
+```
+
+Component responsibilities:
+
+- **Header** shows the project name, description, connection/model indicators, and frontend/API versions (API version only when connected).
+- **ConnectionStatus** renders two independent badges: `Backend: Connecting|Connected|Unavailable` and `Recognition model: Not configured|Ready|Unknown`.
+- **CameraWorkspace** wraps the preserved `CameraPreview` with framing instructions; camera device handling is unchanged.
+- **CaptionPanel** renders separate Thai (`lang="th"`) and English (`lang="en"`) areas. Without a prediction it shows an explicit “sign recognition is not configured” placeholder; it never fabricates captions.
+- **StatusMessage** is the shared notice component; errors use `role="alert"`, other variants `role="status"`.
+
+Available frontend commands:
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Dev server at <http://127.0.0.1:5173> |
+| `npm run lint` | ESLint (flat config: TypeScript + React hooks/refresh) |
+| `npm run typecheck` | TypeScript (`tsc --noEmit`) |
+| `npm test` | Vitest + React Testing Library |
+| `npm run test:watch` | Vitest watch mode |
+| `npm run build` | Type check + production build |
+| `npm run preview` | Preview the production build |
+
 ## Running tests and checks
 
 ```bash
@@ -152,6 +196,9 @@ Or individually:
 ```bash
 # Backend (run from backend/ so the `app` package is importable)
 cd backend && .venv/bin/python -m pytest
+
+# Frontend lint
+cd frontend && npm run lint
 
 # Frontend type check
 cd frontend && npm run typecheck
@@ -165,10 +212,10 @@ cd frontend && npm run build
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to `main` and `agent/tsl-mvp-foundation` and on every pull request:
+`.github/workflows/ci.yml` runs on pushes to `main` and `agent/**` branches and on every pull request:
 
 - **Backend job**: Python 3.11, installs `backend/requirements-dev.txt` (lightweight, no ML stack), runs `python -m pytest`.
-- **Frontend job**: Node.js 24, `npm ci` from `frontend/package-lock.json`, `npm run typecheck`, `npm test`, `npm run build`.
+- **Frontend job**: Node.js 24, `npm ci` from `frontend/package-lock.json`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
 The workflow uses read-only repository permissions and no secrets. Validate it locally with [actionlint](https://github.com/rhysd/actionlint): `actionlint .github/workflows/ci.yml`.
 
@@ -195,5 +242,7 @@ The `ml/data/*/` and `ml/artifacts/` directories are git-ignored except for `.gi
 - **Browser blocked by CORS**: add the exact origin (scheme, host, port) to `CORS_ORIGINS`. Wildcards are rejected; restart the backend after editing `.env`.
 - **`npm warn install-scripts esbuild`**: recent npm versions restrict postinstall scripts by default. `vite build` still works; if esbuild fails to run, approve it with `npm install-scripts approve esbuild` (or `npm approve-scripts esbuild` depending on your npm version).
 - **Camera does not start**: browsers only allow camera access in secure contexts. Use `http://localhost` / `http://127.0.0.1` or HTTPS, and grant camera permission.
+- **UI shows “Backend unavailable”**: start the backend (`cd backend && .venv/bin/python -m app`) and check `VITE_API_BASE_URL` in `.env`. The Retry button re-runs the health check. A connected backend with “Recognition model: Not configured” is expected until a model is integrated.
+- **ESLint fails after a dependency change**: the config targets ESLint 9 with TypeScript 5.7 and React 19; see `frontend/eslint.config.js`.
 - **Port already in use**: stop the other process or change `API_PORT` (and update `VITE_*` URLs in `.env` accordingly).
 - **Privacy**: camera frames stay in the browser; the MVP architecture sends only landmark data to the backend.

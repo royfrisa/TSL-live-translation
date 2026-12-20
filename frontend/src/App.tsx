@@ -1,42 +1,66 @@
-import CameraPreview from "./components/CameraPreview";
+import CameraWorkspace from "./components/CameraWorkspace";
+import CaptionPanel from "./components/CaptionPanel";
+import Header from "./components/Header";
+import StatusMessage from "./components/StatusMessage";
+import { APP_VERSION } from "./config";
+import { useBackendHealth } from "./hooks/useBackendHealth";
+import type { HealthCheckErrorKind } from "./types/api";
+
+/** User-facing explanations. Raw errors are never shown in the UI. */
+const BACKEND_ERROR_MESSAGES: Record<HealthCheckErrorKind, string> = {
+  network:
+    "Cannot reach the backend service. Make sure it is running and that the API URL is correct.",
+  timeout: "The backend did not respond in time. It may be busy or unreachable.",
+  http_error: "The backend responded with an unexpected HTTP error.",
+  invalid_response: "The backend sent a response the app could not understand.",
+  aborted: "The request was cancelled.",
+  configuration:
+    "The frontend API configuration is invalid. Check VITE_API_BASE_URL in your .env file.",
+};
 
 export default function App() {
+  const { connection, health, errorKind, modelStatus, isChecking, retry } =
+    useBackendHealth();
+
   return (
-    <main className="app-shell">
-      <header className="topbar">
-        <div className="brand-mark">TSL</div>
-        <div>
-          <p className="eyebrow">MVP PROTOTYPE</p>
-          <h1>Thai Sign Language Live Captions</h1>
+    <div className="app-shell">
+      <Header
+        connection={connection}
+        modelStatus={modelStatus}
+        appVersion={APP_VERSION}
+        apiVersion={health?.version ?? null}
+      />
+
+      <main className="app-main">
+        {connection === "unavailable" && errorKind && (
+          <StatusMessage
+            variant="error"
+            title="Backend unavailable"
+            action={
+              <button
+                type="button"
+                className="secondary"
+                onClick={retry}
+                disabled={isChecking}
+              >
+                Retry connection
+              </button>
+            }
+          >
+            {BACKEND_ERROR_MESSAGES[errorKind]}
+          </StatusMessage>
+        )}
+
+        <div className="workspace">
+          <CameraWorkspace />
+          <CaptionPanel modelStatus={modelStatus} />
         </div>
-      </header>
+      </main>
 
-      <section className="intro">
-        <p className="eyebrow">BROWSER-FIRST ACCESSIBILITY RESEARCH</p>
-        <h2>From live signing to bilingual captions.</h2>
-        <p>This starter app currently tests browser camera access. Landmark detection, model inference, and reviewed TSL caption mappings are not yet connected.</p>
-      </section>
-
-      <div className="workspace">
-        <CameraPreview />
-        <section className="panel caption-panel">
-          <p className="eyebrow">CAPTION OUTPUT</p>
-          <h2>Bilingual captions</h2>
-          <div className="caption-box">
-            <span>THAI</span>
-            <p className="caption-placeholder">Waiting for a validated sign prediction…</p>
-          </div>
-          <div className="caption-box">
-            <span>ENGLISH</span>
-            <p className="caption-placeholder">Waiting for a validated sign prediction…</p>
-          </div>
-          <div className="notice"><strong>Model status:</strong> not configured. No sign is being recognized yet.</div>
-        </section>
-      </div>
-
-      <footer>
-        Prototype only. Do not rely on this app for live interpretation or safety-critical communication.
+      <footer className="app-footer">
+        Prototype only. Sign recognition is not yet functional. Do not rely on this app
+        for live interpretation or safety-critical communication.
       </footer>
-    </main>
+    </div>
   );
 }

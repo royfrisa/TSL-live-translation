@@ -15,16 +15,19 @@ if [[ ! -d frontend/node_modules ]]; then
   exit 1
 fi
 
-echo "==> [1/4] Backend tests (pytest)"
+echo "==> [1/5] Backend tests (pytest)"
 (cd backend && .venv/bin/python -m pytest)
 
-echo "==> [2/4] Frontend type check (tsc)"
+echo "==> [2/5] Frontend lint (eslint)"
+(cd frontend && npm run lint)
+
+echo "==> [3/5] Frontend type check (tsc)"
 (cd frontend && npm run typecheck)
 
-echo "==> [3/4] Frontend unit tests (vitest)"
+echo "==> [4/5] Frontend unit tests (vitest)"
 (cd frontend && npm test)
 
-echo "==> [4/4] Frontend production build (vite build)"
+echo "==> [5/5] Frontend production build (vite build)"
 (cd frontend && npm run build)
 
 echo "All checks passed."

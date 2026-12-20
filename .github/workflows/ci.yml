@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - agent/tsl-mvp-foundation
+      - "agent/**"
   pull_request:
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
         run: python -m pytest
 
   frontend:
-    name: Frontend (typecheck, test, build)
+    name: Frontend (lint, typecheck, test, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -57,6 +57,9 @@ jobs:
 
       - name: Install frontend dependencies from lockfile
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       - name: TypeScript type check
         run: npm run typecheck
