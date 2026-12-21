@@ -15,19 +15,27 @@ if [[ ! -d frontend/node_modules ]]; then
   exit 1
 fi
 
-echo "==> [1/5] Backend tests (pytest)"
+echo "==> [1/6] Backend tests (pytest)"
 (cd backend && .venv/bin/python -m pytest)
 
-echo "==> [2/5] Frontend lint (eslint)"
+echo "==> [2/6] Frontend lint (eslint)"
 (cd frontend && npm run lint)
 
-echo "==> [3/5] Frontend type check (tsc)"
+echo "==> [3/6] Frontend type check (tsc)"
 (cd frontend && npm run typecheck)
 
-echo "==> [4/5] Frontend unit tests (vitest)"
+echo "==> [4/6] Frontend unit tests (vitest)"
 (cd frontend && npm test)
 
-echo "==> [5/5] Frontend production build (vite build)"
+echo "==> [5/6] Frontend production build (vite build)"
 (cd frontend && npm run build)
+
+echo "==> [6/6] ML pipeline tests (pytest, synthetic fixtures)"
+if (cd backend && .venv/bin/python -c "import numpy, pandas, sklearn, yaml" >/dev/null 2>&1); then
+  (cd ml && ../backend/.venv/bin/python -m pytest)
+else
+  echo "SKIPPED: install backend/requirements-ml.txt to run the ML tests."
+  echo "         (CI runs them in the dedicated ML job.)"
+fi
 
 echo "All checks passed."

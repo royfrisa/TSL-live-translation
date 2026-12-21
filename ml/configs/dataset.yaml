@@ -1,0 +1,23 @@
+# Dataset configuration. Licensing must be resolved before using real data
+# (see docs/DATASET_AUDIT.md).
+dataset:
+  name: tsl-one
+  adapter: tsl_one
+  source_url: https://tsl-one.github.io/
+  license: UNRESOLVED - see docs/DATASET_AUDIT.md
+
+split:
+  strategy: signer_independent
+  ratios:
+    train: 0.7
+    validation: 0.15
+    test: 0.15
+  seed: 42
+
+preprocessing:
+  version: tsl-preprocess-1
+  normalization: shoulder_center
+  max_sequence_length: 64
+
+features:
+  version: tsl-features-1
