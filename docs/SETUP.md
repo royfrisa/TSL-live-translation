@@ -18,7 +18,8 @@ The backend keeps the API runtime lightweight so it can start without downloadin
 |---|---|---|
 | `backend/requirements.txt` | `fastapi`, `uvicorn[standard]`, `pydantic`, `pydantic-settings` | Every backend environment |
 | `backend/requirements-dev.txt` | Core runtime + `pytest`, `httpx2` (test client) | Every developer and CI |
-| `backend/requirements-ml.txt` | Core runtime + `numpy`, `pandas`, `scikit-learn`, `opencv-python`, `torch` | Developer 1 (ML/Data) and inference work |
+| `backend/requirements-ml.txt` | Core runtime + `numpy`, `pandas`, `scikit-learn`, `opencv-python`, `PyYAML` | ML pipeline (no deep-learning framework) |
+| `backend/requirements-training.txt` | ML group + `torch` | Future neural sequence models only |
 
 The API and its tests never import the ML packages. Install the ML group only when you need it:
 
@@ -293,9 +294,32 @@ cd frontend && npm run build
 `.github/workflows/ci.yml` runs on pushes to `main` and `agent/**` branches and on every pull request:
 
 - **Backend job**: Python 3.11, installs `backend/requirements-dev.txt` (lightweight, no ML stack), runs `python -m pytest`.
+- **ML job**: Python 3.11, installs `backend/requirements-dev.txt` + `backend/requirements-ml.txt`, runs the `ml/` Pytest suite (synthetic fixtures).
 - **Frontend job**: Node.js 24, `npm ci` from `frontend/package-lock.json`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
 The workflow uses read-only repository permissions and no secrets. Validate it locally with [actionlint](https://github.com/rhysd/actionlint): `actionlint .github/workflows/ci.yml`.
+
+## ML pipeline
+
+The ML work lives in `ml/` and currently runs on **synthetic fixtures only** because dataset licensing is unresolved (see [`DATASET_AUDIT.md`](DATASET_AUDIT.md)).
+
+```bash
+# Install the ML dependencies (no PyTorch needed for the baseline)
+backend/.venv/bin/python -m pip install -r backend/requirements-ml.txt
+
+# Run the ML tests
+cd ml && ../backend/.venv/bin/python -m pytest
+
+# Generate the (synthetic demo) profile and split reports
+cd ml
+PYTHONPATH=src ../backend/.venv/bin/python -m tsl_ml.cli profile --output reports/dataset_profile.md
+PYTHONPATH=src ../backend/.venv/bin/python -m tsl_ml.cli split --seed 42 --output reports/split_report.md
+
+# Train only with a lawful canonical dataset (JSONL); refuses synthetic data by default
+PYTHONPATH=src ../backend/.venv/bin/python -m tsl_ml.cli train --dataset path/to/samples.jsonl
+```
+
+Canonical format and field semantics: [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md). `ml/data/*` and `ml/artifacts/*` are git-ignored; never commit datasets, recordings, or model weights.
 
 ## Repository layout
 

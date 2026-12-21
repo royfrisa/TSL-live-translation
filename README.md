@@ -70,13 +70,19 @@ frontend/           React + TypeScript + Vite app (unit tests colocated in src/)
                        LandmarkOverlay, LandmarkStatus, DebugPanel,
                        TransportStatus, CaptionPanel, StatusMessage
   src/styles.css       responsive stylesheet (no UI framework)
-ml/                 ML workspace: data/, notebooks/, src/, training/, artifacts/ (empty placeholders; ignored)
+ml/                 ML pipeline workspace (data placeholders are git-ignored)
+  src/tsl_ml/       canonical schema, adapters, preprocessing, features,
+                    signer-independent splitting, baseline model, metrics, CLI
+  configs/          dataset.yaml, training.yaml
+  tests/            Pytest suite (synthetic fixtures only)
+  reports/          Generated profile and split reports (synthetic demo)
 tests/backend/      Pytest suite
 tests/integration/  Cross-module integration tests (added in later steps)
 tests/fixtures/     Shared JSON contract fixtures validated by TS and Python
-docs/               Documentation (SETUP, ARCHITECTURE, LANDMARK_DATA_CONTRACT, WEBSOCKET_PROTOCOL, ADRs)
-scripts/            setup_macos.sh, test_all.sh
-.github/workflows/  CI workflow (backend tests, frontend typecheck/test/build)
+docs/               Documentation (SETUP, ARCHITECTURE, DATASET_AUDIT, DATA_DICTIONARY,
+                    LANDMARK_DATA_CONTRACT, WEBSOCKET_PROTOCOL, ADRs)
+scripts/            setup_macos.sh, test_all.sh, download_mediapipe_models.sh
+.github/workflows/  CI (backend, frontend, ML jobs)
 .env.example        Environment variable template (copy to .env)
 ```
 
@@ -86,11 +92,13 @@ scripts/            setup_macos.sh, test_all.sh
 |---|---|---|
 | `backend/requirements.txt` | FastAPI, Uvicorn, Pydantic, pydantic-settings | Every backend environment |
 | `backend/requirements-dev.txt` | Core + pytest, httpx2 | All developers and CI |
-| `backend/requirements-ml.txt` | Core + numpy, pandas, scikit-learn, opencv-python, torch | ML / inference work only |
+| `backend/requirements-ml.txt` | Core + numpy, pandas, scikit-learn, opencv-python, PyYAML | ML pipeline work (no deep-learning framework) |
+| `backend/requirements-training.txt` | ML group + torch | Future neural sequence models only |
 
 ```bash
 backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt   # API + tests
-backend/.venv/bin/python -m pip install -r backend/requirements-ml.txt    # optional ML stack
+backend/.venv/bin/python -m pip install -r backend/requirements-ml.txt    # ML pipeline
+backend/.venv/bin/python -m pip install -r backend/requirements-training.txt  # + PyTorch
 ```
 
 ## Requirements
@@ -139,6 +147,7 @@ For manual setup, environment variables, and troubleshooting, see [`docs/SETUP.m
 | Frontend type check | `cd frontend && npm run typecheck` |
 | Frontend unit tests (Vitest + Testing Library) | `cd frontend && npm test` |
 | Frontend production build | `cd frontend && npm run build` |
+| ML pipeline tests (synthetic) | `cd ml && ../backend/.venv/bin/python -m pytest` |
 
 GitHub Actions runs the same checks on pushes to `main` and `agent/**` branches and on every pull request (see `.github/workflows/ci.yml`).
 
@@ -192,6 +201,24 @@ Structured landmark frames are streamed to the backend over `VITE_WS_URL` (`/ws/
 - Bounded, latest-frame-wins sending at 10 fps by default (independent of the 15 fps extraction cap), with dropped/sent/acknowledged counters.
 - Origin validation, a configurable message-size limit (256 KiB default), and bounded reconnects (5 attempts).
 - Nothing is persisted server-side and raw landmark coordinates are never logged.
+
+## ML pipeline
+
+Thai Sign Language recognition research lives in `ml/`. **No real dataset is used yet**: permissions for both candidate datasets are unresolved, so nothing has been trained on real TSL data and no accuracy is claimed.
+
+- [`docs/DATASET_AUDIT.md`](docs/DATASET_AUDIT.md) — TSL-ONE and NECTEC sources, licensing evidence, compatibility, outstanding questions.
+- [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) — canonical sample format, masks, manifest, features, artifact metadata.
+- `ml/src/tsl_ml/` — canonical schema, adapters (live contract / TSL-ONE / synthetic), preprocessing, temporal features, signer-independent splits with leakage checks, baseline model, metrics, CLI.
+- `ml/reports/` — profile and split reports, generated from **synthetic demo data** and labelled as such.
+
+```bash
+# from the repository root, after installing backend/requirements-ml.txt
+cd ml && ../backend/.venv/bin/python -m pytest        # 96+ synthetic unit tests
+PYTHONPATH=src ../backend/.venv/bin/python -m tsl_ml.cli profile --output reports/dataset_profile.md
+PYTHONPATH=src ../backend/.venv/bin/python -m tsl_ml.cli split --seed 42 --output reports/split_report.md
+```
+
+Isolated-sign recognition only: a gloss-level classifier is not continuous TSL translation, and any future model needs Deaf-community and TSL linguistic review before accessibility claims.
 
 ## MVP scope boundaries
 

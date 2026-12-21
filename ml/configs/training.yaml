@@ -1,0 +1,14 @@
+# Baseline training configuration.
+model:
+  type: svc            # svc | random_forest
+  C: 1.0
+  gamma: scale
+  n_estimators: 200    # random_forest only
+  max_depth: null
+  # No threshold is assumed. Set only after calibration on validation data.
+  confidence_threshold: null
+
+seed: 42
+max_sequence_length: 64
+gloss_vocabulary_version: unversioned
+artifact_dir: ml/artifacts

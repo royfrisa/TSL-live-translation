@@ -1,0 +1,6 @@
+# Optional deep-learning dependencies (PyTorch). Only needed for future neural
+# sequence models; the classical baseline works with requirements-ml.txt.
+#   backend/.venv/bin/python -m pip install -r backend/requirements-training.txt
+-r requirements-ml.txt
+
+torch>=2.3,<3.0
