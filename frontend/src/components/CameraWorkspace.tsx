@@ -3,27 +3,41 @@ import { useRef, useState } from "react";
 import { isCameraActive } from "../camera/cameraTypes";
 import { useCamera } from "../camera/useCamera";
 import { useLandmarks } from "../mediapipe/useLandmarks";
+import { useLandmarkStream } from "../transport/useLandmarkStream";
 import CameraControls from "./CameraControls";
 import CameraPreview from "./CameraPreview";
 import CameraStatus from "./CameraStatus";
 import DebugPanel from "./DebugPanel";
 import LandmarkOverlay from "./LandmarkOverlay";
 import LandmarkStatus from "./LandmarkStatus";
+import TransportStatus from "./TransportStatus";
 
 /**
- * Camera workspace: owns the camera and landmark hooks and wires preview,
- * status, controls, and the debug view. Camera access is only requested after
- * an explicit user action, and landmark models only run while the camera is
- * active.
+ * Camera workspace: owns the camera, landmark, and transport hooks and wires
+ * the preview, status, controls, and debug view. Camera access is only
+ * requested after an explicit user action; landmark models and streaming only
+ * run while the camera is active.
  */
 export default function CameraWorkspace() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camera = useCamera(videoRef);
   const [faceEnabled, setFaceEnabled] = useState(false);
+  const [shareFaceData, setShareFaceData] = useState(false);
   const [debugEnabled, setDebugEnabled] = useState(false);
 
   const cameraActive = isCameraActive(camera.state);
   const landmarks = useLandmarks(videoRef, { enabled: cameraActive, faceEnabled });
+
+  const landmarksReady =
+    cameraActive &&
+    (landmarks.modelStatuses.hand === "ready" ||
+      landmarks.modelStatuses.pose === "ready" ||
+      landmarks.modelStatuses.face === "ready");
+  const stream = useLandmarkStream({
+    enabled: landmarksReady,
+    subscribe: landmarks.subscribe,
+    shareFaceData,
+  });
 
   return (
     <section className="workspace-column" aria-labelledby="camera-workspace-heading">
@@ -69,18 +83,37 @@ export default function CameraWorkspace() {
           <label className="toggle">
             <input
               type="checkbox"
+              checked={shareFaceData}
+              onChange={(event) => setShareFaceData(event.target.checked)}
+            />
+            Share face data with backend
+          </label>
+          <label className="toggle">
+            <input
+              type="checkbox"
               checked={debugEnabled}
               onChange={(event) => setDebugEnabled(event.target.checked)}
             />
             Developer debug
           </label>
         </div>
+        <p className="helper-text">
+          Face data sharing is off by default: face landmarks stay on this device
+          unless you enable it.
+        </p>
 
         <LandmarkStatus
           enabled={cameraActive}
           modelStatuses={landmarks.modelStatuses}
           summary={landmarks.summary}
           stats={landmarks.stats}
+        />
+        <TransportStatus
+          connectionState={stream.connectionState}
+          stats={stream.stats}
+          serverError={stream.serverError}
+          onReconnect={stream.reconnect}
+          onDisconnect={stream.disconnect}
         />
       </section>
 
@@ -89,6 +122,7 @@ export default function CameraWorkspace() {
           summary={landmarks.summary}
           stats={landmarks.stats}
           getLatestFrame={landmarks.getLatestFrame}
+          transport={stream.stats}
         />
       )}
 

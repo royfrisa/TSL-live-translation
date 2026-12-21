@@ -86,6 +86,8 @@ cp .env.example .env
 | `VITE_MEDIAPIPE_HAND_MODEL_URL` | Frontend | unset | Per-model override for the hand model |
 | `VITE_MEDIAPIPE_POSE_MODEL_URL` | Frontend | unset | Per-model override for the pose model |
 | `VITE_MEDIAPIPE_FACE_MODEL_URL` | Frontend | unset | Per-model override for the face model |
+| `WS_MAX_MESSAGE_BYTES` | Backend | `262144` | Maximum WebSocket message size (bytes) |
+| `WS_ALLOW_MISSING_ORIGIN` | Backend | `true` | Allow origin-less clients (set `false` outside local dev) |
 | `APP_ENV` | Backend | `development` | `development`, `test`, or `production` |
 | `API_HOST` | Backend | `127.0.0.1` | Bind host for `python -m app` |
 | `API_PORT` | Backend | `8000` | Bind port for `python -m app` |
@@ -174,6 +176,14 @@ frontend/src/
     frameScheduler.ts    rVFC/rAF frame source + process/skip decision
     useLandmarks.ts      init, throttled loop, stats, subscribe, cleanup
     overlayDrawing.ts    object-fit cover mapping + canvas rendering
+  transport/
+    messageTypes.ts      TS mirror of contract 1.0 (frame, ack, error)
+    messageValidation.ts runtime validation of frames and server messages
+    frameMapper.ts       LandmarkFrame -> wire message; face consent/minimization
+    websocketClient.ts   connection state machine, bounded reconnect, backpressure
+    streamController.ts  rate cap, no queue, counters, ack latency
+    streamTypes.ts       connection state, stream statistics, defaults
+    useLandmarkStream.ts binds landmarks + client/controller to React
   components/
     Header.tsx           brand, description, status indicators, versions
     ConnectionStatus.tsx backend connection and model readiness badges
@@ -183,6 +193,7 @@ frontend/src/
     CameraStatus.tsx     camera state badge and message
     LandmarkOverlay.tsx  canvas overlay subscribed to landmark frames
     LandmarkStatus.tsx   per-model status, detections, fps/latency
+    TransportStatus.tsx  WebSocket state, sent/acked/dropped, reconnect
     DebugPanel.tsx       developer stats + latest frame JSON copy
     CaptionPanel.tsx     Thai/English caption areas + inactive-recognition notice
     StatusMessage.tsx    accessible inline notice (alert/status roles)
@@ -216,6 +227,21 @@ While the camera runs, MediaPipe Tasks Vision extracts hand/pose/optional face l
 - Face landmarks are off by default (UI toggle) because they cost extra processing.
 - Processing is capped at 15 fps, skips duplicate frames, and never overlaps inference. The debug panel (UI toggle) shows measured init time, average latency, FPS, detection rates, and device information.
 - Details: [`MEDIAPIPE.md`](MEDIAPIPE.md). Manual device checklist: [`MEDIAPIPE_MANUAL_TESTING.md`](MEDIAPIPE_MANUAL_TESTING.md).
+
+## Landmark streaming
+
+While the camera and at least one landmarker are active, structured landmark frames are streamed to the backend over `VITE_WS_URL` (`/ws/landmarks`) and acknowledged.
+
+- Contract: [`LANDMARK_DATA_CONTRACT.md`](LANDMARK_DATA_CONTRACT.md). Protocol, origin policy, limits, backpressure: [`WEBSOCKET_PROTOCOL.md`](WEBSOCKET_PROTOCOL.md). Migration: [`adr/0001-landmark-streaming-protocol.md`](adr/0001-landmark-streaming-protocol.md).
+- An acknowledgement (`frame_ack`) only confirms receipt and validation; no sign recognition runs.
+- No video is transmitted. Face data is sent only after the explicit *Share face data with backend* opt-in (off by default); face visualization on the device is a separate toggle.
+- The server enforces Origin allow-listing (`CORS_ORIGINS`), a message-size limit (`WS_MAX_MESSAGE_BYTES`), sequence ordering, and per-connection state that is discarded on disconnect. Nothing is persisted and raw coordinates are not logged.
+- Test it:
+
+```bash
+cd backend && .venv/bin/python -m pytest ../tests/backend/test_landmark_stream.py -v
+cd frontend && npx vitest run src/transport
+```
 
 Component responsibilities:
 

@@ -20,8 +20,8 @@
 
 This repository is a **development scaffold, not a TSL translator**. It contains:
 
-- A React + TypeScript + Vite frontend with a browser camera preview, backend connection status, bilingual caption panels, and browser-side MediaPipe hand/pose/face landmark extraction with a canvas overlay.
-- A FastAPI backend with validated configuration, a typed `/api/health` endpoint, consistent JSON error envelopes, and a WebSocket endpoint (`/ws/landmarks`) that safely validates landmark packets and returns `model_not_configured`.
+- A React + TypeScript + Vite frontend with a browser camera preview, backend connection status, bilingual caption panels, browser-side MediaPipe hand/pose/face landmark extraction with a canvas overlay, and a bounded WebSocket landmark transport with face-data consent.
+- A FastAPI backend with validated configuration, a typed `/api/health` endpoint, consistent JSON error envelopes, and a `/ws/landmarks` endpoint that validates versioned landmark frames, acknowledges them, and enforces origin and size limits.
 - A modular inference interface awaiting a trained, validated model.
 - A lightweight API environment (no PyTorch/OpenCV) plus an optional ML dependency group.
 - A GitHub Actions CI workflow running backend and frontend checks.
@@ -61,15 +61,20 @@ frontend/           React + TypeScript + Vite app (unit tests colocated in src/)
                        mediapipeLandmarkers.ts (WASM + task factories),
                        landmarkerAdapter.ts, convertResults.ts, frameScheduler.ts,
                        useLandmarks.ts, overlayDrawing.ts
+  src/transport/       messageTypes.ts + messageValidation.ts (wire contract 1.0),
+                       frameMapper.ts (consent-aware mapping), websocketClient.ts,
+                       streamController.ts (bounded latest-frame-wins),
+                       streamTypes.ts, useLandmarkStream.ts
   src/components/      Header, ConnectionStatus, CameraWorkspace,
                        CameraPreview, CameraControls, CameraStatus,
                        LandmarkOverlay, LandmarkStatus, DebugPanel,
-                       CaptionPanel, StatusMessage
+                       TransportStatus, CaptionPanel, StatusMessage
   src/styles.css       responsive stylesheet (no UI framework)
 ml/                 ML workspace: data/, notebooks/, src/, training/, artifacts/ (empty placeholders; ignored)
 tests/backend/      Pytest suite
 tests/integration/  Cross-module integration tests (added in later steps)
-docs/               Documentation (start with docs/SETUP.md)
+tests/fixtures/     Shared JSON contract fixtures validated by TS and Python
+docs/               Documentation (SETUP, ARCHITECTURE, LANDMARK_DATA_CONTRACT, WEBSOCKET_PROTOCOL, ADRs)
 scripts/            setup_macos.sh, test_all.sh
 .github/workflows/  CI workflow (backend tests, frontend typecheck/test/build)
 .env.example        Environment variable template (copy to .env)
@@ -175,7 +180,18 @@ While the camera is active, the browser runs MediaPipe Tasks Vision (`@mediapipe
 - Output is converted into a versioned internal model (`tsl-landmarks-1`) that preserves normalized vs. world coordinates, visibility/presence, and handedness.
 - Processing is throttled (15 fps default), skips duplicate frames, never overlaps inference, and stops with the camera.
 - Model assets come from the official pinned MediaPipe URLs; see [`docs/MEDIAPIPE.md`](docs/MEDIAPIPE.md) for provenance, licensing, local hosting, and performance measurement.
-- This is **landmark extraction only**: no sign recognition, gloss prediction, translation, or backend transmission yet. Real-device behaviour is unverified; use [`docs/MEDIAPIPE_MANUAL_TESTING.md`](docs/MEDIAPIPE_MANUAL_TESTING.md).
+- This is **landmark extraction only**: no sign recognition, gloss prediction, or translation yet. Real-device behaviour is unverified; use [`docs/MEDIAPIPE_MANUAL_TESTING.md`](docs/MEDIAPIPE_MANUAL_TESTING.md). Landmark transmission is covered in the next subsection.
+
+### Landmark streaming (WebSocket)
+
+Structured landmark frames are streamed to the backend over `VITE_WS_URL` (`/ws/landmarks`) while the camera and at least one landmarker are active.
+
+- Canonical contract `1.0`: [`docs/LANDMARK_DATA_CONTRACT.md`](docs/LANDMARK_DATA_CONTRACT.md); protocol and security: [`docs/WEBSOCKET_PROTOCOL.md`](docs/WEBSOCKET_PROTOCOL.md); migration: [`docs/adr/0001-landmark-streaming-protocol.md`](docs/adr/0001-landmark-streaming-protocol.md).
+- The backend validates each frame and replies with a `frame_ack`. An acknowledgement is **not** a sign prediction; no inference runs yet.
+- Only structured landmarks are sent (never video). Face data is transmitted only after explicit opt-in (off by default), separate from the on-device face visualization toggle.
+- Bounded, latest-frame-wins sending at 10 fps by default (independent of the 15 fps extraction cap), with dropped/sent/acknowledged counters.
+- Origin validation, a configurable message-size limit (256 KiB default), and bounded reconnects (5 attempts).
+- Nothing is persisted server-side and raw landmark coordinates are never logged.
 
 ## MVP scope boundaries
 

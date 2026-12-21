@@ -71,7 +71,6 @@ def test_multiple_packets_on_one_connection(client: TestClient) -> None:
     "payload",
     [
         {"schema_version": "0.1"},
-        {"schema_version": "9.9", "session_id": "s", "frame_index": 0, "timestamp_ms": 0, "landmarks": {}},
         make_packet(session_id=""),
         make_packet(frame_index=-1),
         make_packet(timestamp_ms=-10),
@@ -109,8 +108,31 @@ def test_validation_error_does_not_echo_raw_input(client: TestClient) -> None:
         websocket.send_json(payload)
         error = websocket.receive_json()
 
-    assert error["status"] == "invalid_packet"
+    assert error["type"] == "error"
+    assert error["code"] == "unsupported_schema_version"
     assert secret not in str(error)
+
+
+def test_unsupported_schema_version_is_rejected(client: TestClient) -> None:
+    payload = {
+        "schema_version": "9.9",
+        "session_id": "s",
+        "frame_index": 0,
+        "timestamp_ms": 0,
+        "landmarks": {},
+    }
+
+    with client.websocket_connect(WS_URL) as websocket:
+        websocket.send_json(payload)
+        error = websocket.receive_json()
+
+        websocket.send_json(make_packet())
+        follow_up = websocket.receive_json()
+
+    assert error["type"] == "error"
+    assert error["code"] == "unsupported_schema_version"
+    assert "1.0" in error["message"] and "0.1" in error["message"]
+    assert follow_up["status"] == "model_not_configured"
 
 
 def test_invalid_json_text_is_rejected_safely(client: TestClient) -> None:
@@ -122,10 +144,9 @@ def test_invalid_json_text_is_rejected_safely(client: TestClient) -> None:
         follow_up = websocket.receive_json()
 
     assert error["type"] == "error"
-    assert error["status"] == "invalid_packet"
+    assert error["code"] == "invalid_json"
     assert error["message"] == "Message must be valid JSON."
-    assert error["detail"] == []
-    WebSocketErrorResponse.model_validate(error)
+    assert error["details"] == []
     assert follow_up["status"] == "model_not_configured"
 
 
@@ -137,8 +158,8 @@ def test_non_object_json_is_rejected_safely(client: TestClient) -> None:
         websocket.send_json(make_packet())
         follow_up = websocket.receive_json()
 
-    assert error["status"] == "invalid_packet"
-    WebSocketErrorResponse.model_validate(error)
+    assert error["type"] == "error"
+    assert error["code"] == "invalid_message"
     assert follow_up["status"] == "model_not_configured"
 
 
@@ -150,9 +171,9 @@ def test_binary_frame_is_rejected_safely(client: TestClient) -> None:
         websocket.send_json(make_packet())
         follow_up = websocket.receive_json()
 
-    assert error["status"] == "invalid_packet"
+    assert error["type"] == "error"
+    assert error["code"] == "unsupported_frame"
     assert "Binary frames" in error["message"]
-    WebSocketErrorResponse.model_validate(error)
     assert follow_up["status"] == "model_not_configured"
 
 

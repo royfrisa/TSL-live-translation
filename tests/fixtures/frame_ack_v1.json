@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "type": "frame_ack",
+  "stream_id": "stream-demo-0001",
+  "acknowledged_sequence": 42,
+  "status": "accepted",
+  "received_at_ms": 1766300000123
+}

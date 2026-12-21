@@ -78,6 +78,14 @@ class Settings(BaseSettings):
     cors_allow_credentials: bool = True
     cors_allow_methods: list[str] = Field(default_factory=lambda: ["GET", "POST"])
 
+    # WebSocket landmark stream
+    # 256 KiB default: a full hand+pose frame is a few tens of KiB, leaving a
+    # wide safety margin while bounding memory per message.
+    ws_max_message_bytes: int = Field(default=262_144, ge=1_024, le=16_777_216)
+    # Browsers always send Origin; allow origin-less clients (CLI diagnostics)
+    # only as a deliberate local-development policy. Set false in production.
+    ws_allow_missing_origin: bool = True
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _parse_cors_origins(cls, value: object) -> list[str]:

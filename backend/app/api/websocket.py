@@ -1,18 +1,33 @@
-"""WebSocket endpoint that receives browser landmark packets.
+"""WebSocket landmark stream endpoint.
 
-The wire contract is intentionally unchanged (``schema_version`` 0.1); this
-module only hardens framing, validation, and error handling around it.
+Protocol 1.0 (canonical): a ``landmark_frame`` is validated and answered with a
+``frame_ack``. An acknowledgement only confirms receipt; it is never a sign
+prediction and no ML inference runs here.
+
+Legacy ``schema_version`` 0.1 packets are still accepted temporarily and keep
+their previous ``PredictionResponse`` behavior. See
+``docs/adr/0001-landmark-streaming-protocol.md`` for the migration decision.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import time
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
+from app.config import Settings
+from app.schemas.landmark_stream import (
+    AckStatus,
+    ErrorCode,
+    FrameAck,
+    LandmarkFrameMessage,
+    StreamError,
+)
 from app.schemas.landmarks import (
     LandmarkPacket,
     PredictionResponse,
@@ -23,6 +38,35 @@ from app.services.inference_service import predict
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+LEGACY_SCHEMA_VERSION = "0.1"
+STREAM_SCHEMA_VERSION = "1.0"
+SUPPORTED_SCHEMA_VERSIONS = (STREAM_SCHEMA_VERSION, LEGACY_SCHEMA_VERSION)
+
+
+@dataclass
+class _StreamState:
+    """Bounded per-connection state; discarded when the socket closes."""
+
+    stream_id: str | None = None
+    last_sequence: int | None = None
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def is_origin_allowed(origin: str | None, settings: Settings) -> bool:
+    """Check the browser Origin against the configured CORS origin policy.
+
+    A missing Origin is allowed only when ``ws_allow_missing_origin`` is set.
+    This is not authentication: non-browser clients can spoof Origin.
+    """
+
+    if origin is None or not origin.strip():
+        return settings.ws_allow_missing_origin
+    normalized = origin.strip().rstrip("/").lower()
+    return any(normalized == allowed.rstrip("/").lower() for allowed in settings.cors_origins)
 
 
 def _validation_details(exc: ValidationError) -> list[dict[str, Any]]:
@@ -38,7 +82,32 @@ def _validation_details(exc: ValidationError) -> list[dict[str, Any]]:
     ]
 
 
-async def _send_error(
+def _stream_id_hint(payload: dict[str, Any]) -> str | None:
+    """Echo a stream id only if it is a plausible, bounded string."""
+
+    stream_id = payload.get("stream_id")
+    if isinstance(stream_id, str) and 0 < len(stream_id) <= 64:
+        return stream_id
+    return None
+
+
+async def _send_stream_error(
+    websocket: WebSocket,
+    code: ErrorCode,
+    message: str,
+    details: list[dict[str, Any]] | None = None,
+    stream_id: str | None = None,
+) -> None:
+    error = StreamError(
+        code=code,
+        message=message,
+        details=details or [],
+        stream_id=stream_id,
+    )
+    await websocket.send_json(error.model_dump())
+
+
+async def _send_legacy_error(
     websocket: WebSocket,
     status: Literal["invalid_packet", "internal_error"],
     message: str,
@@ -48,76 +117,161 @@ async def _send_error(
     await websocket.send_json(error.model_dump())
 
 
-def _decode_payload(message: dict[str, Any]) -> tuple[Any, str | None]:
-    """Extract a JSON payload from a text frame.
+def _ack_for(state: _StreamState, frame: LandmarkFrameMessage, received_at_ms: int) -> FrameAck:
+    """Update per-stream sequence state and build the acknowledgement."""
 
-    Returns ``(payload, None)`` on success or ``(None, reason)`` when the
-    frame cannot be decoded.
-    """
+    if state.stream_id != frame.stream_id:
+        # A new stream on this connection restarts ordering.
+        state.stream_id = frame.stream_id
+        state.last_sequence = None
 
-    text = message.get("text")
-    if text is None:
-        if message.get("bytes") is not None:
-            return None, "Binary frames are not supported. Send a JSON text frame."
-        return None, "Unsupported WebSocket frame."
+    status: AckStatus
+    if state.last_sequence is None:
+        status = "accepted"
+    elif frame.sequence == state.last_sequence:
+        status = "duplicate"
+    elif frame.sequence < state.last_sequence:
+        status = "out_of_order"
+    else:
+        status = "accepted"
+
+    if status == "accepted":
+        state.last_sequence = frame.sequence
+
+    acknowledged = (
+        frame.sequence if status != "out_of_order" else (state.last_sequence or 0)
+    )
+    return FrameAck(
+        stream_id=frame.stream_id,
+        acknowledged_sequence=acknowledged,
+        status=status,
+        received_at_ms=received_at_ms,
+    )
+
+
+async def _handle_legacy_packet(websocket: WebSocket, payload: dict[str, Any]) -> None:
+    """Temporary 0.1 compatibility path (unchanged behavior)."""
 
     try:
-        return json.loads(text), None
-    except (json.JSONDecodeError, ValueError):
-        return None, "Message must be valid JSON."
+        packet = LandmarkPacket.model_validate(payload)
+    except ValidationError as exc:
+        await _send_legacy_error(
+            websocket,
+            "invalid_packet",
+            "Landmark packet failed validation.",
+            _validation_details(exc),
+        )
+        return
+
+    try:
+        if packet.tracking.hand_count == 0:
+            response = PredictionResponse(status="no_sign_detected")
+        else:
+            response = predict(packet.landmarks)
+    except Exception:
+        logger.exception(
+            "Failed to process legacy landmark packet (session=%s frame=%s)",
+            packet.session_id,
+            packet.frame_index,
+        )
+        await _send_legacy_error(websocket, "internal_error", "Failed to process landmark packet.")
+        return
+
+    await websocket.send_json(response.model_dump())
 
 
 @router.websocket("/ws/landmarks")
 async def landmark_stream(websocket: WebSocket) -> None:
+    settings: Settings = websocket.app.state.settings
+
+    # Origin is checked before accepting: unauthorized browsers get no socket.
+    if not is_origin_allowed(websocket.headers.get("origin"), settings):
+        await websocket.close(code=1008)
+        return
+
     await websocket.accept()
+    state = _StreamState()
+    max_bytes = settings.ws_max_message_bytes
+
     try:
         while True:
             message = await websocket.receive()
             if message["type"] == "websocket.disconnect":
                 break
 
-            payload, decode_error = _decode_payload(message)
-            if decode_error is not None:
-                await _send_error(websocket, "invalid_packet", decode_error)
+            text = message.get("text")
+            binary = message.get("bytes")
+
+            if text is None:
+                if binary is not None and len(binary) > max_bytes:
+                    await _send_stream_error(
+                        websocket,
+                        "payload_too_large",
+                        "Message exceeds the configured size limit.",
+                    )
+                    await websocket.close(code=1009)
+                    break
+                await _send_stream_error(
+                    websocket,
+                    "unsupported_frame",
+                    "Binary frames are not supported. Send a JSON text frame.",
+                )
+                continue
+
+            # App-level size guard (uvicorn's ws_max_size is the memory-level one).
+            if len(text.encode("utf-8")) > max_bytes:
+                await _send_stream_error(
+                    websocket,
+                    "payload_too_large",
+                    "Message exceeds the configured size limit.",
+                )
+                await websocket.close(code=1009)
+                break
+
+            try:
+                payload = json.loads(text)
+            except (json.JSONDecodeError, ValueError):
+                await _send_stream_error(
+                    websocket, "invalid_json", "Message must be valid JSON."
+                )
+                continue
+
+            if not isinstance(payload, dict):
+                await _send_stream_error(
+                    websocket, "invalid_message", "Message must be a JSON object."
+                )
+                continue
+
+            version = payload.get("schema_version")
+            if version == LEGACY_SCHEMA_VERSION:
+                await _handle_legacy_packet(websocket, payload)
+                continue
+            if version != STREAM_SCHEMA_VERSION:
+                await _send_stream_error(
+                    websocket,
+                    "unsupported_schema_version",
+                    "Unsupported schema_version. Supported versions: "
+                    + ", ".join(SUPPORTED_SCHEMA_VERSIONS)
+                    + ".",
+                )
                 continue
 
             try:
-                packet = LandmarkPacket.model_validate(payload)
+                frame = LandmarkFrameMessage.model_validate(payload)
             except ValidationError as exc:
-                await _send_error(
+                await _send_stream_error(
                     websocket,
-                    "invalid_packet",
-                    "Landmark packet failed validation.",
+                    "invalid_message",
+                    "Landmark frame failed validation.",
                     _validation_details(exc),
+                    stream_id=_stream_id_hint(payload),
                 )
                 continue
 
-            try:
-                if packet.tracking.hand_count == 0:
-                    response = PredictionResponse(status="no_sign_detected")
-                else:
-                    # TODO (Developer 1): supply a trained model adapter.
-                    # TODO (Developer 2): pass buffered landmark sequences instead
-                    # of a single frame once the sequence schema is agreed.
-                    response = predict(packet.landmarks)
-            except Exception:
-                # A failing adapter must not tear down the stream.
-                logger.exception(
-                    "Failed to process landmark packet (session=%s frame=%s)",
-                    packet.session_id,
-                    packet.frame_index,
-                )
-                await _send_error(
-                    websocket,
-                    "internal_error",
-                    "Failed to process landmark packet.",
-                )
-                continue
-
-            await websocket.send_json(response.model_dump())
+            ack = _ack_for(state, frame, received_at_ms=_now_ms())
+            await websocket.send_json(ack.model_dump())
     except WebSocketDisconnect:
         return
     except RuntimeError:
-        # Sending to a socket that closed between receive and send raises this.
         logger.debug("WebSocket closed while sending a response")
         return
