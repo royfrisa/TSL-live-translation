@@ -27,6 +27,8 @@ def test_defaults_match_local_development() -> None:
     assert settings.cors_origins == list(DEFAULT_CORS_ORIGINS)
     assert settings.cors_allow_credentials is True
     assert settings.cors_allow_methods == ["GET", "POST"]
+    assert settings.ws_max_message_bytes == 262_144
+    assert settings.ws_allow_missing_origin is True
 
 
 def test_environment_variables_override_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -119,6 +121,10 @@ def test_missing_dotenv_file_falls_back_to_defaults(tmp_path: Path) -> None:
         ("CORS_ORIGINS", "localhost:5173"),
         ("CORS_ORIGINS", "https://user:pass@example.org"),
         ("CORS_ORIGINS", "https://example.org:notaport"),
+        ("WS_MAX_MESSAGE_BYTES", "0"),
+        ("WS_MAX_MESSAGE_BYTES", "999999999"),
+        ("WS_MAX_MESSAGE_BYTES", "not-a-number"),
+        ("WS_ALLOW_MISSING_ORIGIN", "maybe"),
     ],
 )
 def test_invalid_configuration_is_rejected(

@@ -1,11 +1,14 @@
 import { useState } from "react";
 
 import type { LandmarkFrame, LandmarkStats, LandmarkSummary } from "../mediapipe/types";
+import type { StreamStats } from "../transport/streamTypes";
 
 interface DebugPanelProps {
   summary: LandmarkSummary | null;
   stats: LandmarkStats;
   getLatestFrame: () => LandmarkFrame | null;
+  /** Optional transport diagnostics for the landmark stream. */
+  transport?: StreamStats;
 }
 
 function percent(value: number | null): string {
@@ -16,7 +19,7 @@ function percent(value: number | null): string {
  * Developer-only view: compact summary, measured statistics, and on-demand
  * full-frame JSON (copy button) so the normal UI stays clean.
  */
-export default function DebugPanel({ summary, stats, getLatestFrame }: DebugPanelProps) {
+export default function DebugPanel({ summary, stats, getLatestFrame, transport }: DebugPanelProps) {
   const [copied, setCopied] = useState(false);
 
   async function copyFrame(): Promise<void> {
@@ -75,6 +78,48 @@ export default function DebugPanel({ summary, stats, getLatestFrame }: DebugPane
           </dd>
         </div>
       </dl>
+
+      {transport && (
+        <dl className="debug-stats" aria-label="Transport statistics">
+          <div>
+            <dt>Stream sent / acked</dt>
+            <dd>
+              {transport.framesSent} / {transport.framesAcknowledged}
+            </dd>
+          </div>
+          <div>
+            <dt>Stream dropped / invalid</dt>
+            <dd>
+              {transport.framesDropped} / {transport.framesInvalid}
+            </dd>
+          </div>
+          <div>
+            <dt>Last / avg payload</dt>
+            <dd>
+              {transport.lastPayloadBytes} B /{" "}
+              {transport.averagePayloadBytes === null
+                ? "n/a"
+                : `${Math.round(transport.averagePayloadBytes)} B`}
+            </dd>
+          </div>
+          <div>
+            <dt>Max payload</dt>
+            <dd>{transport.maxPayloadBytes} B</dd>
+          </div>
+          <div>
+            <dt>Ack latency (last / avg)</dt>
+            <dd>
+              {transport.lastAckLatencyMs === null
+                ? "n/a"
+                : `${Math.round(transport.lastAckLatencyMs)} ms`}{" "}
+              /{" "}
+              {transport.averageAckLatencyMs === null
+                ? "n/a"
+                : `${Math.round(transport.averageAckLatencyMs)} ms`}
+            </dd>
+          </div>
+        </dl>
+      )}
 
       {summary && (
         <pre className="debug-json" aria-label="Latest landmark summary">

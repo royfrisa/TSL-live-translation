@@ -1,0 +1,791 @@
+{
+  "schema_version": "1.0",
+  "type": "landmark_frame",
+  "stream_id": "stream-demo-0001",
+  "sequence": 42,
+  "captured_at_ms": 1766300000000,
+  "video": {
+    "width": 1280,
+    "height": 720
+  },
+  "detection": {
+    "hand_count": 1,
+    "pose_detected": true,
+    "face_detected": false
+  },
+  "hands": [
+    {
+      "handedness": {
+        "label": "Left",
+        "score": 0.93
+      },
+      "landmarks": [
+        {
+          "x": 0.1,
+          "y": 0.2,
+          "z": -0.01,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.101,
+          "y": 0.201,
+          "z": -0.0105,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.102,
+          "y": 0.202,
+          "z": -0.011,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.103,
+          "y": 0.203,
+          "z": -0.0115,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.104,
+          "y": 0.204,
+          "z": -0.012,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.105,
+          "y": 0.205,
+          "z": -0.0125,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.106,
+          "y": 0.206,
+          "z": -0.013,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.107,
+          "y": 0.207,
+          "z": -0.0135,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.108,
+          "y": 0.208,
+          "z": -0.014,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.109,
+          "y": 0.209,
+          "z": -0.0145,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.11,
+          "y": 0.21,
+          "z": -0.015,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.111,
+          "y": 0.211,
+          "z": -0.0155,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.112,
+          "y": 0.212,
+          "z": -0.016,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.113,
+          "y": 0.213,
+          "z": -0.0165,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.114,
+          "y": 0.214,
+          "z": -0.017,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.115,
+          "y": 0.215,
+          "z": -0.0175,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.116,
+          "y": 0.216,
+          "z": -0.018,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.117,
+          "y": 0.217,
+          "z": -0.0185,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.118,
+          "y": 0.218,
+          "z": -0.019,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.119,
+          "y": 0.219,
+          "z": -0.0195,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.12,
+          "y": 0.22,
+          "z": -0.02,
+          "visibility": null,
+          "presence": null
+        }
+      ],
+      "world_landmarks": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.01,
+          "y": 0.02,
+          "z": 0.03,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.02,
+          "y": 0.04,
+          "z": 0.06,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.03,
+          "y": 0.06,
+          "z": 0.09,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.04,
+          "y": 0.08,
+          "z": 0.12,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.05,
+          "y": 0.1,
+          "z": 0.15,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.06,
+          "y": 0.12,
+          "z": 0.18,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.07,
+          "y": 0.14,
+          "z": 0.21,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.08,
+          "y": 0.16,
+          "z": 0.24,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.09,
+          "y": 0.18,
+          "z": 0.27,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.1,
+          "y": 0.2,
+          "z": 0.3,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.11,
+          "y": 0.22,
+          "z": 0.33,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.12,
+          "y": 0.24,
+          "z": 0.36,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.13,
+          "y": 0.26,
+          "z": 0.39,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.14,
+          "y": 0.28,
+          "z": 0.42,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.15,
+          "y": 0.3,
+          "z": 0.45,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.16,
+          "y": 0.32,
+          "z": 0.48,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.17,
+          "y": 0.34,
+          "z": 0.51,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.18,
+          "y": 0.36,
+          "z": 0.54,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.19,
+          "y": 0.38,
+          "z": 0.57,
+          "visibility": null,
+          "presence": null
+        },
+        {
+          "x": 0.2,
+          "y": 0.4,
+          "z": 0.6,
+          "visibility": null,
+          "presence": null
+        }
+      ]
+    }
+  ],
+  "pose": {
+    "landmarks": [
+      {
+        "x": 0.1,
+        "y": 0.2,
+        "z": -0.01,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.101,
+        "y": 0.201,
+        "z": -0.0105,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.102,
+        "y": 0.202,
+        "z": -0.011,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.103,
+        "y": 0.203,
+        "z": -0.0115,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.104,
+        "y": 0.204,
+        "z": -0.012,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.105,
+        "y": 0.205,
+        "z": -0.0125,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.106,
+        "y": 0.206,
+        "z": -0.013,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.107,
+        "y": 0.207,
+        "z": -0.0135,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.108,
+        "y": 0.208,
+        "z": -0.014,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.109,
+        "y": 0.209,
+        "z": -0.0145,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.11,
+        "y": 0.21,
+        "z": -0.015,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.111,
+        "y": 0.211,
+        "z": -0.0155,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.112,
+        "y": 0.212,
+        "z": -0.016,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.113,
+        "y": 0.213,
+        "z": -0.0165,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.114,
+        "y": 0.214,
+        "z": -0.017,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.115,
+        "y": 0.215,
+        "z": -0.0175,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.116,
+        "y": 0.216,
+        "z": -0.018,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.117,
+        "y": 0.217,
+        "z": -0.0185,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.118,
+        "y": 0.218,
+        "z": -0.019,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.119,
+        "y": 0.219,
+        "z": -0.0195,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.12,
+        "y": 0.22,
+        "z": -0.02,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.121,
+        "y": 0.221,
+        "z": -0.0205,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.122,
+        "y": 0.222,
+        "z": -0.021,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.123,
+        "y": 0.223,
+        "z": -0.0215,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.124,
+        "y": 0.224,
+        "z": -0.022,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.125,
+        "y": 0.225,
+        "z": -0.0225,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.126,
+        "y": 0.226,
+        "z": -0.023,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.127,
+        "y": 0.227,
+        "z": -0.0235,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.128,
+        "y": 0.228,
+        "z": -0.024,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.129,
+        "y": 0.229,
+        "z": -0.0245,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.13,
+        "y": 0.23,
+        "z": -0.025,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.131,
+        "y": 0.231,
+        "z": -0.0255,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.132,
+        "y": 0.232,
+        "z": -0.026,
+        "visibility": null,
+        "presence": null
+      }
+    ],
+    "world_landmarks": [
+      {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.01,
+        "y": 0.02,
+        "z": 0.03,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.02,
+        "y": 0.04,
+        "z": 0.06,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.03,
+        "y": 0.06,
+        "z": 0.09,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.04,
+        "y": 0.08,
+        "z": 0.12,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.05,
+        "y": 0.1,
+        "z": 0.15,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.06,
+        "y": 0.12,
+        "z": 0.18,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.07,
+        "y": 0.14,
+        "z": 0.21,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.08,
+        "y": 0.16,
+        "z": 0.24,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.09,
+        "y": 0.18,
+        "z": 0.27,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.1,
+        "y": 0.2,
+        "z": 0.3,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.11,
+        "y": 0.22,
+        "z": 0.33,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.12,
+        "y": 0.24,
+        "z": 0.36,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.13,
+        "y": 0.26,
+        "z": 0.39,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.14,
+        "y": 0.28,
+        "z": 0.42,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.15,
+        "y": 0.3,
+        "z": 0.45,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.16,
+        "y": 0.32,
+        "z": 0.48,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.17,
+        "y": 0.34,
+        "z": 0.51,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.18,
+        "y": 0.36,
+        "z": 0.54,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.19,
+        "y": 0.38,
+        "z": 0.57,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.2,
+        "y": 0.4,
+        "z": 0.6,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.21,
+        "y": 0.42,
+        "z": 0.63,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.22,
+        "y": 0.44,
+        "z": 0.66,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.23,
+        "y": 0.46,
+        "z": 0.69,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.24,
+        "y": 0.48,
+        "z": 0.72,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.25,
+        "y": 0.5,
+        "z": 0.75,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.26,
+        "y": 0.52,
+        "z": 0.78,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.27,
+        "y": 0.54,
+        "z": 0.81,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.28,
+        "y": 0.56,
+        "z": 0.84,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.29,
+        "y": 0.58,
+        "z": 0.87,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.3,
+        "y": 0.6,
+        "z": 0.9,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.31,
+        "y": 0.62,
+        "z": 0.93,
+        "visibility": null,
+        "presence": null
+      },
+      {
+        "x": 0.32,
+        "y": 0.64,
+        "z": 0.96,
+        "visibility": null,
+        "presence": null
+      }
+    ]
+  },
+  "face": null
+}

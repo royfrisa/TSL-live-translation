@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "type": "error",
+  "stream_id": "stream-demo-0001",
+  "code": "invalid_message",
+  "message": "Landmark frame failed validation.",
+  "details": [
+    {
+      "loc": [
+        "hands",
+        0,
+        "landmarks"
+      ],
+      "msg": "List should have at least 21 items after validation, not 20",
+      "type": "too_short"
+    }
+  ]
+}

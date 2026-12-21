@@ -232,6 +232,19 @@ button:focus-visible { outline: 3px solid #7cc4cc; outline-offset: 2px; }
   font-size: 11px;
   line-height: 1.5;
 }
+
+/* Transport status */
+.transport-status { display: flex; flex-direction: column; gap: 8px; }
+.transport-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.transport-counters { color: #526b7a; font-size: 11px; font-weight: 600; }
+.transport-connecting .status-dot,
+.transport-reconnecting .status-dot { background: #d29a00; animation: pulse 1.4s ease-in-out infinite; }
+.transport-connected { background: #e5f6ef; color: #16764d; }
+.transport-connected .status-dot { background: #16764d; }
+.transport-error { background: #fff0ec; color: #b54732; }
+.transport-error .status-dot { background: #b54732; }
+.transport-error-message { margin: 0; color: #9c3626; font-size: 12px; line-height: 1.5; }
+.transport-status .camera-actions { margin: 0; }
 .video-frame {
   position: relative;
   aspect-ratio: 16 / 9;
