@@ -13,6 +13,7 @@ import {
   type LandmarkFrameMessage,
   type LandmarkPoint,
   type ServerMessage,
+  type SignPredictionMessage,
   type StreamErrorCode,
   type StreamErrorMessage,
 } from "./messageTypes";
@@ -22,6 +23,13 @@ export type ValidationResult<T> =
   | { ok: false; issues: string[] };
 
 const ACK_STATUSES = new Set(["accepted", "duplicate", "out_of_order"]);
+const PREDICTION_STATUSES = new Set([
+  "recognized",
+  "uncertain",
+  "no_sign_detected",
+  "model_not_configured",
+  "invalid_input",
+]);
 const ERROR_CODES = new Set<StreamErrorCode>([
   "invalid_json",
   "invalid_message",
@@ -253,8 +261,7 @@ export function validateFrameAck(value: unknown): ValidationResult<FrameAckMessa
   return { ok: true, value: value as unknown as FrameAckMessage };
 }
 
-export function validateStreamError(value: unknown): ValidationResult<StreamErrorMessage> {
-  if (
+export function validateStreamError(value: unknown): ValidationResult<StreamErrorMessage> {  if (
     !isRecord(value) ||
     !hasOnlyKeys(value, [
       "schema_version",
@@ -292,9 +299,54 @@ export function validateStreamError(value: unknown): ValidationResult<StreamErro
   return { ok: true, value: value as unknown as StreamErrorMessage };
 }
 
+export function validateSignPrediction(value: unknown): ValidationResult<SignPredictionMessage> {
+  if (
+    !isRecord(value) ||
+    !hasOnlyKeys(value, [
+      "schema_version",
+      "type",
+      "stream_id",
+      "window_id",
+      "sequence_start",
+      "sequence_end",
+      "status",
+      "gloss_id",
+      "confidence",
+      "model_version",
+      "latency_ms",
+      "is_mock",
+    ]) ||
+    value.schema_version !== STREAM_SCHEMA_VERSION ||
+    value.type !== "sign_prediction" ||
+    typeof value.stream_id !== "string" ||
+    !isNonNegativeInteger(value.window_id) ||
+    !isNonNegativeInteger(value.sequence_start) ||
+    !isNonNegativeInteger(value.sequence_end) ||
+    value.sequence_end < value.sequence_start ||
+    typeof value.status !== "string" ||
+    !PREDICTION_STATUSES.has(value.status) ||
+    !(value.gloss_id === null || typeof value.gloss_id === "string") ||
+    !isConfidenceOrNull(value.confidence) ||
+    !(value.model_version === null || typeof value.model_version === "string") ||
+    !(value.latency_ms === null || (isFiniteNumber(value.latency_ms) && value.latency_ms >= 0)) ||
+    typeof value.is_mock !== "boolean"
+  ) {
+    return { ok: false, issues: ["invalid sign_prediction"] };
+  }
+  const isRecognition = value.status === "recognized" || value.status === "uncertain";
+  if (isRecognition && !value.gloss_id) {
+    return { ok: false, issues: ["recognized prediction requires gloss_id"] };
+  }
+  if (!isRecognition && value.gloss_id !== null) {
+    return { ok: false, issues: ["non-recognition status must not include gloss_id"] };
+  }
+  return { ok: true, value: value as unknown as SignPredictionMessage };
+}
+
 export function validateServerMessage(value: unknown): ValidationResult<ServerMessage> {
   if (isRecord(value) && value.type === "frame_ack") return validateFrameAck(value);
   if (isRecord(value) && value.type === "error") return validateStreamError(value);
+  if (isRecord(value) && value.type === "sign_prediction") return validateSignPrediction(value);
   return { ok: false, issues: ["unknown server message"] };
 }
 

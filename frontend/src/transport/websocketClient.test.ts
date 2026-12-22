@@ -269,6 +269,30 @@ describe("messaging and backpressure", () => {
     expect(messages[0]).toMatchObject({ type: "frame_ack", status: "accepted" });
   });
 
+  it("dispatches validated prediction events", () => {
+    const { client, messages } = makeClient();
+    client.connect();
+    lastSocket().open();
+
+    lastSocket().receive({
+      schema_version: "1.0",
+      type: "sign_prediction",
+      stream_id: "stream-demo-0001",
+      window_id: 0,
+      sequence_start: 0,
+      sequence_end: 15,
+      status: "recognized",
+      gloss_id: "MOCK_GREETING",
+      confidence: 0.5,
+      model_version: "mock-0",
+      latency_ms: 10,
+      is_mock: true,
+    });
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ type: "sign_prediction", is_mock: true });
+  });
+
   it("surfaces malformed server messages without dropping the connection", () => {
     const { client, messages, invalid } = makeClient();
     client.connect();

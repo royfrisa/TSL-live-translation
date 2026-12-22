@@ -311,6 +311,31 @@ describe("acknowledgements", () => {
     expect(stats.lastAckLatencyMs).toBeNull();
   });
 
+  it("records prediction events separately from acks", () => {
+    const harness = setup();
+
+    harness.controller.handleServerMessage({
+      schema_version: "1.0",
+      type: "sign_prediction",
+      stream_id: STREAM_ID,
+      window_id: 0,
+      sequence_start: 0,
+      sequence_end: 15,
+      status: "recognized",
+      gloss_id: "MOCK_GREETING",
+      confidence: 0.5,
+      model_version: "mock-0",
+      latency_ms: 10,
+      is_mock: true,
+    });
+
+    const stats = harness.controller.getStats();
+    expect(stats.predictionsReceived).toBe(1);
+    expect(stats.lastPredictionStatus).toBe("recognized");
+    expect(stats.lastPredictionGloss).toBe("MOCK_GREETING");
+    expect(stats.framesAcknowledged).toBe(0);
+  });
+
   it("routes server errors to the error callback", () => {
     const onServerError = vi.fn();
     let listener: ((frame: LandmarkFrame) => void) | null = null;

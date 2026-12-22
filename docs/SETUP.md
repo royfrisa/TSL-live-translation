@@ -89,6 +89,17 @@ cp .env.example .env
 | `VITE_MEDIAPIPE_FACE_MODEL_URL` | Frontend | unset | Per-model override for the face model |
 | `WS_MAX_MESSAGE_BYTES` | Backend | `262144` | Maximum WebSocket message size (bytes) |
 | `WS_ALLOW_MISSING_ORIGIN` | Backend | `true` | Allow origin-less clients (set `false` outside local dev) |
+| `INFERENCE_PROVIDER` | Backend | `none` | `none`, `mock`, or `artifact` |
+| `MODEL_ARTIFACT_DIR` | Backend | unset | Verified artifact directory (required for `artifact`) |
+| `MODEL_VERSION_EXPECTED` | Backend | unset | Optional exact model version pin |
+| `ML_SRC_PATH` | Backend | unset | `ml/src` for shared feature extraction parity |
+| `INFERENCE_WINDOW_FRAMES` | Backend | `16` | Frames per prediction window |
+| `INFERENCE_MIN_FRAMES` | Backend | `8` | Minimum frames before a window is ready |
+| `INFERENCE_MAX_BUFFER_FRAMES` | Backend | `32` | Buffer bound per stream |
+| `INFERENCE_MAX_SESSIONS` | Backend | `16` | Concurrent stream sessions |
+| `INFERENCE_SESSION_TTL_SECONDS` | Backend | `120` | Idle session expiry |
+| `INFERENCE_MAX_CONCURRENT` | Backend | `2` | In-flight windows before dropping |
+| `INFERENCE_MAX_WORKERS` | Backend | `1` | Model worker threads |
 | `APP_ENV` | Backend | `development` | `development`, `test`, or `production` |
 | `API_HOST` | Backend | `127.0.0.1` | Bind host for `python -m app` |
 | `API_PORT` | Backend | `8000` | Bind port for `python -m app` |
@@ -320,6 +331,21 @@ PYTHONPATH=src ../backend/.venv/bin/python -m tsl_ml.cli train --dataset path/to
 ```
 
 Canonical format and field semantics: [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md). `ml/data/*` and `ml/artifacts/*` are git-ignored; never commit datasets, recordings, or model weights.
+
+## Model inference
+
+The inference layer is implemented but has no trained model (dataset licensing is unresolved). Configuration lives in `.env`:
+
+```bash
+INFERENCE_PROVIDER=none          # none | mock | artifact
+# MODEL_ARTIFACT_DIR=ml/artifacts/run
+# ML_SRC_PATH=ml/src            # shared feature extraction for real models
+```
+
+- Check readiness: `GET http://127.0.0.1:8000/api/model/status`.
+- `mock` is for pipeline tests only; its events are flagged `is_mock` and are not recognition.
+- Architecture, artifact format, and the prediction protocol: [`INFERENCE_ARCHITECTURE.md`](INFERENCE_ARCHITECTURE.md), [`MODEL_ARTIFACT_FORMAT.md`](MODEL_ARTIFACT_FORMAT.md), [`PREDICTION_PROTOCOL.md`](PREDICTION_PROTOCOL.md).
+- Inference tests: `cd backend && .venv/bin/python -m pytest ../tests/backend/test_inference_service.py ../tests/backend/test_ws_prediction.py -v`.
 
 ## Repository layout
 

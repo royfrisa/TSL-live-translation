@@ -22,7 +22,7 @@ This repository is a **development scaffold, not a TSL translator**. It contains
 
 - A React + TypeScript + Vite frontend with a browser camera preview, backend connection status, bilingual caption panels, browser-side MediaPipe hand/pose/face landmark extraction with a canvas overlay, and a bounded WebSocket landmark transport with face-data consent.
 - A FastAPI backend with validated configuration, a typed `/api/health` endpoint, consistent JSON error envelopes, and a `/ws/landmarks` endpoint that validates versioned landmark frames, acknowledges them, and enforces origin and size limits.
-- A modular inference interface awaiting a trained, validated model.
+- A modular inference interface awaiting a trained, validated model: artifact loading with integrity/metadata checks, bounded per-stream temporal buffers, threaded and backpressure-limited execution, and separate prediction events (no model artifact exists yet, so no real prediction runs).
 - A lightweight API environment (no PyTorch/OpenCV) plus an optional ML dependency group.
 - A GitHub Actions CI workflow running backend and frontend checks.
 - No trained recognition model, no real caption vocabulary, and no third-party datasets or weights.
@@ -219,6 +219,16 @@ PYTHONPATH=src ../backend/.venv/bin/python -m tsl_ml.cli split --seed 42 --outpu
 ```
 
 Isolated-sign recognition only: a gloss-level classifier is not continuous TSL translation, and any future model needs Deaf-community and TSL linguistic review before accessibility claims.
+
+## Inference
+
+The backend has a model-serving layer but **no trained model**: dataset licensing is unresolved, so `INFERENCE_PROVIDER` defaults to `none` and no sign is recognized. A configured model would emit separate `sign_prediction` events (never translation) alongside frame acknowledgements.
+
+- [`docs/INFERENCE_ARCHITECTURE.md`](docs/INFERENCE_ARCHITECTURE.md) — components, readiness gate, concurrency, configuration.
+- [`docs/MODEL_ARTIFACT_FORMAT.md`](docs/MODEL_ARTIFACT_FORMAT.md) — versioned artifact metadata, checksum, security.
+- [`docs/PREDICTION_PROTOCOL.md`](docs/PREDICTION_PROTOCOL.md) — event schema and semantics.
+
+`GET /api/model/status` reports readiness. The mock provider exists only to test the pipeline and is always labelled `is_mock`.
 
 ## MVP scope boundaries
 

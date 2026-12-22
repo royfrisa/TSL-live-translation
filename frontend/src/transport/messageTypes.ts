@@ -116,4 +116,31 @@ export interface StreamErrorMessage {
   details: ValidationIssue[];
 }
 
-export type ServerMessage = FrameAckMessage | StreamErrorMessage;
+export type PredictionStatus =
+  | "recognized"
+  | "uncertain"
+  | "no_sign_detected"
+  | "model_not_configured"
+  | "invalid_input";
+
+/**
+ * Server -> client: a separate event from the frame ack, carrying the result of
+ * one landmark window. No Thai/English translation is included yet.
+ */
+export interface SignPredictionMessage {
+  schema_version: typeof STREAM_SCHEMA_VERSION;
+  type: "sign_prediction";
+  stream_id: string;
+  window_id: number;
+  sequence_start: number;
+  sequence_end: number;
+  status: PredictionStatus;
+  gloss_id: string | null;
+  confidence: number | null;
+  model_version: string | null;
+  latency_ms: number | null;
+  /** True for the mock provider: never real TSL recognition. */
+  is_mock: boolean;
+}
+
+export type ServerMessage = FrameAckMessage | StreamErrorMessage | SignPredictionMessage;

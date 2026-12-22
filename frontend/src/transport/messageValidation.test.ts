@@ -206,3 +206,54 @@ describe("server messages", () => {
     });
   });
 });
+
+describe("sign prediction messages", () => {
+  const prediction = {
+    schema_version: "1.0",
+    type: "sign_prediction",
+    stream_id: "stream-demo-0001",
+    window_id: 0,
+    sequence_start: 0,
+    sequence_end: 15,
+    status: "recognized",
+    gloss_id: "MOCK_GREETING",
+    confidence: 0.5,
+    model_version: "mock-0",
+    latency_ms: 12.5,
+    is_mock: true,
+  };
+
+  it("accepts a recognized prediction", () => {
+    expect(parseServerMessage(JSON.stringify(prediction))).toMatchObject({
+      type: "sign_prediction",
+      status: "recognized",
+      is_mock: true,
+    });
+  });
+
+  it("accepts a no-sign event without a gloss", () => {
+    expect(
+      parseServerMessage(
+        JSON.stringify({
+          ...prediction,
+          status: "no_sign_detected",
+          gloss_id: null,
+          confidence: null,
+        }),
+      ),
+    ).toMatchObject({ status: "no_sign_detected", gloss_id: null });
+  });
+
+  it.each([
+    ["recognized without gloss", { gloss_id: null }],
+    ["no-sign with gloss", { status: "no_sign_detected" }],
+    ["unknown status", { status: "maybe" }],
+    ["negative window", { window_id: -1 }],
+    ["reversed sequence", { sequence_start: 5, sequence_end: 4 }],
+    ["confidence out of range", { confidence: 2 }],
+    ["non-boolean mock flag", { is_mock: "yes" }],
+    ["translation field", { thai_caption: "สวัสดี" }],
+  ])("rejects %s", (_label, overrides) => {
+    expect(parseServerMessage(JSON.stringify({ ...prediction, ...overrides }))).toBeNull();
+  });
+});

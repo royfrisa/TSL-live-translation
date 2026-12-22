@@ -107,6 +107,15 @@ export default function DebugPanel({ summary, stats, getLatestFrame, transport }
             <dd>{transport.maxPayloadBytes} B</dd>
           </div>
           <div>
+            <dt>Predictions received</dt>
+            <dd>
+              {transport.predictionsReceived}
+              {transport.lastPredictionStatus
+                ? ` (${transport.lastPredictionStatus}${transport.lastPredictionGloss ? `: ${transport.lastPredictionGloss}` : ""})`
+                : ""}
+            </dd>
+          </div>
+          <div>
             <dt>Ack latency (last / avg)</dt>
             <dd>
               {transport.lastAckLatencyMs === null

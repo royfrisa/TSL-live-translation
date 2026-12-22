@@ -6,14 +6,38 @@ Run locally with:
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import AsyncIterator
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.config import Settings, get_settings
 from app.errors import register_exception_handlers
+from app.services.inference_service import InferenceService
+from app.services.model_registry import ModelRegistry
+from app.services.preprocessing_service import (
+    MockFeatureExtractor,
+    PreprocessingService,
+    SharedMlFeatureExtractor,
+)
 
 DESCRIPTION = "MVP scaffold. Sign recognition is not configured yet."
+
+
+def build_preprocessing_service(settings: Settings) -> PreprocessingService:
+    """Register available feature extractors.
+
+    The shared ML extractor is only registered when ``ML_SRC_PATH`` is set, so
+    inference can reuse the exact training preprocessing instead of a copy.
+    """
+
+    extractors = [MockFeatureExtractor()]
+    if settings.ml_src_path:
+        extractors.append(SharedMlFeatureExtractor(Path(settings.ml_src_path)))
+    return PreprocessingService(extractors)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -25,12 +49,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     resolved = settings if settings is not None else get_settings()
 
+    preprocessing = build_preprocessing_service(resolved)
+    model_registry = ModelRegistry(resolved, preprocessing)
+    inference_service = InferenceService(
+        model_registry,
+        preprocessing,
+        window_frames=resolved.inference_window_frames,
+        min_frames=resolved.inference_min_frames,
+        max_buffer_frames=resolved.inference_max_buffer_frames,
+        max_sessions=resolved.inference_max_sessions,
+        session_ttl_seconds=resolved.inference_session_ttl_seconds,
+        max_concurrent=resolved.inference_max_concurrent,
+        max_workers=resolved.inference_max_workers,
+    )
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        # The model is loaded once for the process, never per frame.
+        application.state.model_registry.initialize()
+        try:
+            yield
+        finally:
+            application.state.inference_service.close()
+            application.state.model_registry.shutdown()
+
     application = FastAPI(
         title=resolved.api_title,
         version=resolved.api_version,
         description=DESCRIPTION,
+        lifespan=lifespan,
     )
     application.state.settings = resolved
+    application.state.preprocessing_service = preprocessing
+    application.state.model_registry = model_registry
+    application.state.inference_service = inference_service
 
     application.add_middleware(
         CORSMiddleware,
