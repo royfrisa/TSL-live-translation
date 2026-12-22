@@ -17,6 +17,9 @@ const POPULATED: StreamStats = {
   maxPayloadBytes: 7400,
   lastAckLatencyMs: 12,
   averageAckLatencyMs: 15,
+  predictionsReceived: 3,
+  lastPredictionStatus: "recognized",
+  lastPredictionGloss: "MOCK_GREETING",
 };
 
 describe("TransportStatus", () => {
@@ -51,8 +54,7 @@ describe("TransportStatus", () => {
     );
 
     expect(screen.getByText(/landmark stream: connected/i)).toBeInTheDocument();
-    expect(screen.getByText(/sent 6 · acknowledged 5 · dropped 2/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /disconnect stream/i }));
+    expect(screen.getByText(/sent 6 · acknowledged 5 · dropped 2 · predictions 3/i)).toBeInTheDocument();    fireEvent.click(screen.getByRole("button", { name: /disconnect stream/i }));
     expect(onDisconnect).toHaveBeenCalledTimes(1);
   });
 

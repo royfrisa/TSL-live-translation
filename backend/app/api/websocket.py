@@ -16,6 +16,7 @@ import logging
 import time
 from dataclasses import dataclass
 from typing import Any, Literal
+from uuid import uuid4
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
@@ -192,6 +193,8 @@ async def landmark_stream(websocket: WebSocket) -> None:
     await websocket.accept()
     state = _StreamState()
     max_bytes = settings.ws_max_message_bytes
+    connection_id = uuid4().hex
+    inference_service = websocket.app.state.inference_service
 
     try:
         while True:
@@ -270,8 +273,22 @@ async def landmark_stream(websocket: WebSocket) -> None:
 
             ack = _ack_for(state, frame, received_at_ms=_now_ms())
             await websocket.send_json(ack.model_dump())
+
+            # A prediction is a separate event from the acknowledgement.
+            try:
+                outcome = await inference_service.process_frame(
+                    frame, connection_id=connection_id
+                )
+            except Exception:
+                logger.exception("Inference service failed while processing a frame")
+                outcome = None
+            if outcome is not None and outcome.event is not None:
+                await websocket.send_json(outcome.event.model_dump())
     except WebSocketDisconnect:
         return
     except RuntimeError:
         logger.debug("WebSocket closed while sending a response")
         return
+    finally:
+        # Per-connection buffers are discarded; nothing is persisted.
+        inference_service.close_connection(connection_id)

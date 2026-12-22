@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 AppEnvironment = Literal["development", "test", "production"]
@@ -85,6 +85,28 @@ class Settings(BaseSettings):
     # Browsers always send Origin; allow origin-less clients (CLI diagnostics)
     # only as a deliberate local-development policy. Set false in production.
     ws_allow_missing_origin: bool = True
+
+    # Sign-recognition inference (see docs/INFERENCE_ARCHITECTURE.md)
+    inference_provider: Literal["none", "mock", "artifact"] = "none"
+    model_artifact_dir: str | None = None
+    model_version_expected: str | None = None
+    # Directory containing the shared ML package (ml/src). Needed for real
+    # feature extraction so training and inference use identical code.
+    ml_src_path: str | None = None
+    inference_window_frames: int = Field(default=16, ge=2, le=128)
+    inference_min_frames: int = Field(default=8, ge=1, le=128)
+    inference_max_buffer_frames: int = Field(default=32, ge=2, le=256)
+    inference_max_sessions: int = Field(default=16, ge=1, le=256)
+    inference_session_ttl_seconds: int = Field(default=120, ge=5, le=3600)
+    inference_max_concurrent: int = Field(default=2, ge=1, le=16)
+    inference_max_workers: int = Field(default=1, ge=1, le=8)
+
+    @field_validator("inference_provider")
+    @classmethod
+    def _validate_provider(cls, value: str, info: ValidationInfo) -> str:
+        if value == "artifact" and not info.data.get("model_artifact_dir"):
+            raise ValueError("inference_provider 'artifact' requires MODEL_ARTIFACT_DIR")
+        return value
 
     @field_validator("cors_origins", mode="before")
     @classmethod

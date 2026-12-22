@@ -43,7 +43,7 @@ export default function TransportStatus({
         </span>
         <span className="transport-counters">
           Sent {stats.framesSent} · Acknowledged {stats.framesAcknowledged} · Dropped{" "}
-          {stats.framesDropped}
+          {stats.framesDropped} · Predictions {stats.predictionsReceived}
         </span>
       </div>
 

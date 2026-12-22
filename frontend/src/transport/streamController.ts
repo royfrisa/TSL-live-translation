@@ -207,6 +207,12 @@ export function createStreamController(options: StreamControllerOptions): Stream
         if (ackLatencies.length > 60) ackLatencies.shift();
       }
       publish(true);
+    } else if (message.type === "sign_prediction") {
+      // A prediction is not a recognition guarantee; mock events stay labelled.
+      stats.predictionsReceived += 1;
+      stats.lastPredictionStatus = message.status;
+      stats.lastPredictionGloss = message.gloss_id;
+      publish(true);
     } else {
       onServerError?.(message);
     }

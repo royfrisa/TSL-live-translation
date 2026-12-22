@@ -27,6 +27,10 @@ export interface StreamStats {
   /** Last measured ack round-trip, in ms. */
   lastAckLatencyMs: number | null;
   averageAckLatencyMs: number | null;
+  /** Prediction events received from the server (may be mock). */
+  predictionsReceived: number;
+  lastPredictionStatus: string | null;
+  lastPredictionGloss: string | null;
 }
 
 export function emptyStreamStats(): StreamStats {
@@ -42,6 +46,9 @@ export function emptyStreamStats(): StreamStats {
     maxPayloadBytes: 0,
     lastAckLatencyMs: null,
     averageAckLatencyMs: null,
+    predictionsReceived: 0,
+    lastPredictionStatus: null,
+    lastPredictionGloss: null,
   };
 }
 
