@@ -101,6 +101,10 @@ class Settings(BaseSettings):
     inference_max_concurrent: int = Field(default=2, ge=1, le=16)
     inference_max_workers: int = Field(default=1, ge=1, le=8)
 
+    # Bilingual caption engine (docs/CAPTION_ENGINE.md)
+    # Defaults to <repo>/vocabulary/gloss_registry.json when unset.
+    gloss_registry_path: str | None = None
+
     @field_validator("inference_provider")
     @classmethod
     def _validate_provider(cls, value: str, info: ValidationInfo) -> str:

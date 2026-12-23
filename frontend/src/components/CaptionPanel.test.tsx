@@ -1,60 +1,139 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import CaptionPanel from "./CaptionPanel";
+import type { CaptionEntry } from "../transport/captionHistory";
 
-const PLACEHOLDER = /sign recognition is not configured yet/i;
+function entry(overrides: Partial<CaptionEntry> = {}): CaptionEntry {
+  return {
+    id: "caption-1",
+    glossId: "SYNTH_GREETING",
+    thai: "[ทดสอบ] ทักทาย",
+    english: "[TEST] greeting",
+    status: "caption_ready",
+    vocabularyVersion: "0.0.1-test",
+    modelVersion: "mock-0",
+    confidence: 0.5,
+    receivedAt: 1766300000000,
+    isMock: false,
+    repeatCount: 1,
+    usageNote: null,
+    ...overrides,
+  };
+}
 
 describe("CaptionPanel", () => {
-  it("shows placeholders for Thai and English captions", () => {
+  it("shows placeholders when no caption has arrived", () => {
     render(<CaptionPanel modelStatus="not_configured" />);
 
-    expect(screen.getByRole("heading", { name: /thai caption/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /english caption/i })).toBeInTheDocument();
-    expect(screen.getAllByText(PLACEHOLDER)).toHaveLength(2);
+    expect(screen.getAllByText(/sign recognition is not configured yet/i)).toHaveLength(2);
   });
 
-  it("explains that recognition is inactive when no model is configured", () => {
-    render(<CaptionPanel modelStatus="not_configured" />);
+  it("renders a reviewed bilingual caption with language attributes", () => {
+    render(<CaptionPanel modelStatus="ready" history={[entry()]} />);
 
-    expect(screen.getByText(/recognition is not active/i)).toBeInTheDocument();
+    expect(screen.getAllByText("[ทดสอบ] ทักทาย")[0]).toHaveAttribute("lang", "th");
+    expect(screen.getAllByText("[TEST] greeting")[0]).toHaveAttribute("lang", "en");
+    expect(screen.getAllByText("Reviewed caption").length).toBeGreaterThan(0);
   });
 
-  it("hides the inactive notice when a model is ready", () => {
-    render(<CaptionPanel modelStatus="ready" />);
+  it("renders the reviewer usage note separately", () => {
+    render(
+      <CaptionPanel modelStatus="ready" history={[entry({ usageNote: "context note" })]} />,
+    );
 
-    expect(screen.queryByText(/recognition is not active/i)).not.toBeInTheDocument();
+    expect(screen.getByText("context note")).toBeInTheDocument();
   });
 
-  it("renders provided captions with correct language attributes", () => {
+  it("shows an unknown-gloss state without inventing text", () => {
     render(
       <CaptionPanel
         modelStatus="ready"
-        thai="สวัสดี"
-        english="Hello"
+        history={[entry({ status: "unknown_gloss", thai: null, english: null })]}
       />,
     );
 
-    const thai = screen.getByText("สวัสดี");
-    const english = screen.getByText("Hello");
+    expect(screen.getAllByText(/sign not in vocabulary/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/waiting for a reviewed thai caption/i)).toBeInTheDocument();
+  });
 
-    expect(thai).toHaveAttribute("lang", "th");
-    expect(english).toHaveAttribute("lang", "en");
-    expect(screen.queryByText(PLACEHOLDER)).not.toBeInTheDocument();
+  it("shows a translation-unavailable state", () => {
+    render(
+      <CaptionPanel
+        modelStatus="ready"
+        history={[entry({ status: "translation_unavailable", thai: null, english: null })]}
+      />,
+    );
+
+    expect(screen.getAllByText(/translation unavailable/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/no reviewed translation is available/i)).toBeInTheDocument();
+  });
+
+  it("shows a review-required state", () => {
+    render(
+      <CaptionPanel
+        modelStatus="ready"
+        history={[entry({ status: "review_required", thai: null, english: null })]}
+      />,
+    );
+
+    expect(screen.getAllByText(/awaiting review/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/awaiting linguistic review/i)).toBeInTheDocument();
+  });
+
+  it("hides mock captions in the normal interface", () => {
+    render(<CaptionPanel modelStatus="ready" history={[entry({ isMock: true })]} />);
+
+    expect(screen.queryByText("[ทดสอบ] ทักทาย")).not.toBeInTheDocument();
+    expect(screen.queryByText("[TEST] greeting")).not.toBeInTheDocument();
+  });
+
+  it("shows mock captions only in the explicitly labelled demo mode", () => {
+    render(<CaptionPanel modelStatus="ready" history={[entry({ isMock: true })]} demoMode />);
+
+    expect(screen.getAllByText("[ทดสอบ] ทักทาย").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\(mock\)/i).length).toBeGreaterThan(0);
+  });
+
+  it("lists caption history newest first and clears it", () => {
+    const onClear = vi.fn();
+    render(
+      <CaptionPanel
+        modelStatus="ready"
+        history={[
+          entry({ id: "2", glossId: "NEWEST" }),
+          entry({ id: "1", glossId: "OLDEST" }),
+        ]}
+        onClearHistory={onClear}
+      />,
+    );
+
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("NEWEST");
+    expect(items[1]).toHaveTextContent("OLDEST");
+    expect(screen.getByText(/caption history \(2\)/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /clear history/i }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the repeat count for suppressed duplicates", () => {
+    render(<CaptionPanel modelStatus="ready" history={[entry({ repeatCount: 3 })]} />);
+
+    expect(screen.getByText("×3")).toBeInTheDocument();
   });
 
   it("does not truncate long Thai captions", () => {
     const longThai = "สวัสดีครับ ".repeat(40).trim();
+    render(<CaptionPanel modelStatus="ready" history={[entry({ thai: longThai })]} />);
 
-    render(<CaptionPanel modelStatus="ready" thai={longThai} />);
-
-    expect(screen.getByText(longThai)).toBeInTheDocument();
+    expect(screen.getAllByText(longThai).length).toBeGreaterThan(0);
   });
 
-  it("shows a placeholder for a caption that has not arrived yet", () => {
-    render(<CaptionPanel modelStatus="ready" thai="สวัสดี" />);
+  it("keeps the model-not-configured notice", () => {
+    render(<CaptionPanel modelStatus="not_configured" />);
 
-    expect(screen.getByText("สวัสดี")).toBeInTheDocument();
-    expect(screen.getAllByText(PLACEHOLDER)).toHaveLength(1);
+    expect(screen.getByText(/recognition is not active/i)).toBeInTheDocument();
   });
 });

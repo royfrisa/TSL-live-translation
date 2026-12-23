@@ -100,6 +100,7 @@ cp .env.example .env
 | `INFERENCE_SESSION_TTL_SECONDS` | Backend | `120` | Idle session expiry |
 | `INFERENCE_MAX_CONCURRENT` | Backend | `2` | In-flight windows before dropping |
 | `INFERENCE_MAX_WORKERS` | Backend | `1` | Model worker threads |
+| `GLOSS_REGISTRY_PATH` | Backend | `vocabulary/gloss_registry.json` | Gloss registry location |
 | `APP_ENV` | Backend | `development` | `development`, `test`, or `production` |
 | `API_HOST` | Backend | `127.0.0.1` | Bind host for `python -m app` |
 | `API_PORT` | Backend | `8000` | Bind port for `python -m app` |
@@ -346,6 +347,21 @@ INFERENCE_PROVIDER=none          # none | mock | artifact
 - `mock` is for pipeline tests only; its events are flagged `is_mock` and are not recognition.
 - Architecture, artifact format, and the prediction protocol: [`INFERENCE_ARCHITECTURE.md`](INFERENCE_ARCHITECTURE.md), [`MODEL_ARTIFACT_FORMAT.md`](MODEL_ARTIFACT_FORMAT.md), [`PREDICTION_PROTOCOL.md`](PREDICTION_PROTOCOL.md).
 - Inference tests: `cd backend && .venv/bin/python -m pytest ../tests/backend/test_inference_service.py ../tests/backend/test_ws_prediction.py -v`.
+
+## Caption engine
+
+`sign_prediction` events are mapped to reviewed Thai/English text through a versioned gloss registry (`vocabulary/gloss_registry.json`). Only entries with `mapping_status=approved` and `review_status=approved` produce captions.
+
+```bash
+# Registry readiness (also shows the vocabulary version)
+curl -s http://127.0.0.1:8000/api/caption/status
+
+# Caption tests
+cd backend && .venv/bin/python -m pytest ../tests/backend/test_caption_service.py ../tests/backend/test_ws_caption.py -v
+cd frontend && npx vitest run src/components/CaptionPanel.test.tsx src/transport/captionHistory.test.ts
+```
+
+The registry currently has no verified TSL vocabulary, so real captions are not available. Review workflow, statuses, and event schema: [`CAPTION_ENGINE.md`](CAPTION_ENGINE.md).
 
 ## Repository layout
 

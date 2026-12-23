@@ -64,6 +64,11 @@ State separation is deliberate: **camera**, **backend health**, **model readines
 | `api/health.py` | `GET /api/health` |
 | `api/websocket.py` | Origin check, size limit, protocol 1.0 handling, legacy 0.1 compatibility |
 | `schemas/landmark_stream.py` | Canonical v1.0 contract |
+| `schemas/prediction.py` | `sign_prediction` event + model status |
+| `schemas/caption.py` | `caption_update` event + caption registry status |
+| `schemas/gloss.py` | Gloss registry entry/document schemas |
+| `services/gloss_registry.py` | Versioned registry loading and validation |
+| `services/caption_service.py` | Reviewed gloss → bilingual caption mapping |
 | `schemas/landmarks.py` | Legacy 0.1 packet and prediction shapes |
 | `services/inference_service.py` | Placeholder adapter for a future trained model |
 
@@ -72,6 +77,9 @@ State separation is deliberate: **camera**, **backend health**, **model readines
 | Contract | Version | Where |
 |---|---|---|
 | Landmark stream | `1.0` | [`LANDMARK_DATA_CONTRACT.md`](LANDMARK_DATA_CONTRACT.md), [`WEBSOCKET_PROTOCOL.md`](WEBSOCKET_PROTOCOL.md) |
+| Sign prediction | `1.0` | [`PREDICTION_PROTOCOL.md`](PREDICTION_PROTOCOL.md) |
+| Caption update | `1.0` | [`CAPTION_ENGINE.md`](CAPTION_ENGINE.md) |
+| Gloss registry | vocabulary version | `vocabulary/gloss_registry.json` |
 | Internal landmark model | `tsl-landmarks-1` | `frontend/src/mediapipe/types.ts` |
 | Legacy packet | `0.1` | `backend/app/schemas/landmarks.py` (temporary) |
 

@@ -116,6 +116,15 @@ export default function DebugPanel({ summary, stats, getLatestFrame, transport }
             </dd>
           </div>
           <div>
+            <dt>Captions received</dt>
+            <dd>
+              {transport.captionsReceived}
+              {transport.lastCaptionStatus
+                ? ` (${transport.lastCaptionStatus}${transport.lastCaptionGloss ? `: ${transport.lastCaptionGloss}` : ""})`
+                : ""}
+            </dd>
+          </div>
+          <div>
             <dt>Ack latency (last / avg)</dt>
             <dd>
               {transport.lastAckLatencyMs === null

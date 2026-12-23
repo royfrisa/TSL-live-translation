@@ -16,6 +16,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.config import Settings, get_settings
 from app.errors import register_exception_handlers
+from app.services.caption_service import CaptionService
+from app.services.gloss_registry import GlossRegistry, GlossRegistryError, default_registry_path
 from app.services.inference_service import InferenceService
 from app.services.model_registry import ModelRegistry
 from app.services.preprocessing_service import (
@@ -23,6 +25,10 @@ from app.services.preprocessing_service import (
     PreprocessingService,
     SharedMlFeatureExtractor,
 )
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 DESCRIPTION = "MVP scaffold. Sign recognition is not configured yet."
 
@@ -40,6 +46,21 @@ def build_preprocessing_service(settings: Settings) -> PreprocessingService:
     return PreprocessingService(extractors)
 
 
+def build_caption_service(settings: Settings) -> CaptionService:
+    """Load the gloss registry, failing soft with an explicit status."""
+
+    path = Path(settings.gloss_registry_path) if settings.gloss_registry_path else default_registry_path()
+    metadata_path = path.with_name("registry_metadata.json")
+    try:
+        registry = GlossRegistry.load(
+            path, metadata_path=metadata_path if metadata_path.is_file() else None
+        )
+    except GlossRegistryError:
+        logger.exception("Gloss registry could not be loaded; captions are disabled")
+        return CaptionService(None, detail="registry_load_failed")
+    return CaptionService(registry)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build an application instance from validated settings.
 
@@ -51,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     preprocessing = build_preprocessing_service(resolved)
     model_registry = ModelRegistry(resolved, preprocessing)
+    caption_service = build_caption_service(resolved)
     inference_service = InferenceService(
         model_registry,
         preprocessing,
@@ -83,6 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.preprocessing_service = preprocessing
     application.state.model_registry = model_registry
     application.state.inference_service = inference_service
+    application.state.caption_service = caption_service
 
     application.add_middleware(
         CORSMiddleware,

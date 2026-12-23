@@ -45,6 +45,7 @@ _MANAGED_ENV_VARS = (
     "INFERENCE_SESSION_TTL_SECONDS",
     "INFERENCE_MAX_CONCURRENT",
     "INFERENCE_MAX_WORKERS",
+    "GLOSS_REGISTRY_PATH",
 )
 
 
@@ -96,3 +97,10 @@ def frame_factory() -> Callable[..., LandmarkFrameMessage]:
         return LandmarkFrameMessage.model_validate(data)
 
     return make
+
+
+@pytest.fixture
+def test_registry_path() -> Path:
+    """Synthetic gloss registry fixture (never real TSL vocabulary)."""
+
+    return FIXTURES_DIR / "gloss_registry_test.json"

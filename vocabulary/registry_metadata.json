@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "vocabulary_version": "0.0.0",
+  "description": "Central gloss-to-bilingual caption registry shared by the backend caption service.",
+  "review_policy": "Only entries with mapping_status=approved AND review_status=approved are displayed as production captions. Thai and English equivalents must be reviewed by a competent TSL signer/interpreter before approval. Draft, pending and deprecated entries produce explicit non-caption statuses.",
+  "provenance": "No entries yet. Every future entry must record source_reference and reviewer information. Do not copy restricted dataset labels or translations without permission; do not assume one sign has a single universal written equivalent.",
+  "created_at": "2026-12-23",
+  "entry_count": 0
+}

@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "vocabulary_version": "0.0.1-test",
+  "notice": "SYNTHETIC TEST DATA - not real TSL vocabulary. Thai/English strings are placeholders for automated tests only.",
+  "entries": [
+    {
+      "gloss_id": "SYNTH_GREETING",
+      "display_name": "Synthetic greeting",
+      "thai_caption": "[ทดสอบ] ทักทาย",
+      "english_caption": "[TEST] greeting",
+      "usage_note": "Synthetic note for tests only.",
+      "mapping_status": "approved",
+      "review_status": "approved",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture",
+      "reviewer": { "name": "Test Reviewer", "role": "test", "reviewed_at": "2026-01-01" },
+      "alternatives": [
+        { "thai_caption": "[ทดสอบ] สวัสดี", "english_caption": "[TEST] hello", "context": "synthetic context" }
+      ]
+    },
+    {
+      "gloss_id": "SYNTH_DRAFT",
+      "display_name": "Synthetic draft",
+      "thai_caption": "[ทดสอบ] ร่าง",
+      "english_caption": "[TEST] draft",
+      "mapping_status": "draft",
+      "review_status": "unreviewed",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
+    },
+    {
+      "gloss_id": "SYNTH_PENDING",
+      "display_name": "Synthetic pending review",
+      "thai_caption": "[ทดสอบ] รอตรวจ",
+      "english_caption": "[TEST] pending",
+      "mapping_status": "pending_review",
+      "review_status": "in_review",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
+    },
+    {
+      "gloss_id": "SYNTH_DEPRECATED",
+      "display_name": "Synthetic deprecated",
+      "thai_caption": "[ทดสอบ] เลิกใช้",
+      "english_caption": "[TEST] deprecated",
+      "mapping_status": "deprecated",
+      "review_status": "approved",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
+    },
+    {
+      "gloss_id": "SYNTH_MISSING_THAI",
+      "display_name": "Synthetic missing Thai",
+      "thai_caption": null,
+      "english_caption": "[TEST] english only",
+      "mapping_status": "approved",
+      "review_status": "approved",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
+    },
+    {
+      "gloss_id": "SYNTH_MISSING_ENGLISH",
+      "display_name": "Synthetic missing English",
+      "thai_caption": "[ทดสอบ] ภาษาไทยเท่านั้น",
+      "english_caption": null,
+      "mapping_status": "approved",
+      "review_status": "approved",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
+    },
+    {
+      "gloss_id": "SYNTH_REJECTED",
+      "display_name": "Synthetic rejected",
+      "thai_caption": "[ทดสอบ] ถูกปฏิเสธ",
+      "english_caption": "[TEST] rejected",
+      "mapping_status": "approved",
+      "review_status": "rejected",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
+    },
+    {
+      "gloss_id": "SYNTH_NO_REVIEW",
+      "display_name": "Synthetic unreviewed",
+      "thai_caption": "[ทดสอบ] ยังไม่ตรวจ",
+      "english_caption": "[TEST] unreviewed",
+      "mapping_status": "approved",
+      "review_status": "unreviewed",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
+    }
+  ]
+}

@@ -311,6 +311,33 @@ describe("acknowledgements", () => {
     expect(stats.lastAckLatencyMs).toBeNull();
   });
 
+  it("records caption events separately from predictions", () => {
+    const harness = setup();
+
+    harness.controller.handleServerMessage({
+      schema_version: "1.0",
+      type: "caption_update",
+      stream_id: STREAM_ID,
+      window_id: 0,
+      gloss_id: "SYNTH_GREETING",
+      thai_caption: "[ทดสอบ] ทักทาย",
+      english_caption: "[TEST] greeting",
+      caption_status: "caption_ready",
+      vocabulary_version: "0.0.1-test",
+      model_version: "mock-0",
+      confidence: 0.5,
+      prediction_timestamp_ms: 1000,
+      is_mock: false,
+      usage_note: null,
+    });
+
+    const stats = harness.controller.getStats();
+    expect(stats.captionsReceived).toBe(1);
+    expect(stats.lastCaptionStatus).toBe("caption_ready");
+    expect(stats.lastCaptionGloss).toBe("SYNTH_GREETING");
+    expect(stats.predictionsReceived).toBe(0);
+  });
+
   it("records prediction events separately from acks", () => {
     const harness = setup();
 

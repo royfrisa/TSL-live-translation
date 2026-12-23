@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { isCameraActive } from "../camera/cameraTypes";
 import { useCamera } from "../camera/useCamera";
 import { useLandmarks } from "../mediapipe/useLandmarks";
+import type { CaptionUpdateMessage } from "../transport/messageTypes";
 import { useLandmarkStream } from "../transport/useLandmarkStream";
 import CameraControls from "./CameraControls";
 import CameraPreview from "./CameraPreview";
@@ -18,7 +19,12 @@ import TransportStatus from "./TransportStatus";
  * requested after an explicit user action; landmark models and streaming only
  * run while the camera is active.
  */
-export default function CameraWorkspace() {
+interface CameraWorkspaceProps {
+  /** Forwards validated caption events to the app-level caption history. */
+  onCaption?: (message: CaptionUpdateMessage) => void;
+}
+
+export default function CameraWorkspace({ onCaption }: CameraWorkspaceProps = {}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camera = useCamera(videoRef);
   const [faceEnabled, setFaceEnabled] = useState(false);
@@ -37,6 +43,7 @@ export default function CameraWorkspace() {
     enabled: landmarksReady,
     subscribe: landmarks.subscribe,
     shareFaceData,
+    onCaption,
   });
 
   return (
