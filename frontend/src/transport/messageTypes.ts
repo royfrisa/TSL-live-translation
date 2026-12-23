@@ -143,4 +143,35 @@ export interface SignPredictionMessage {
   is_mock: boolean;
 }
 
-export type ServerMessage = FrameAckMessage | StreamErrorMessage | SignPredictionMessage;
+export type ServerMessage =
+  | FrameAckMessage
+  | StreamErrorMessage
+  | SignPredictionMessage
+  | CaptionUpdateMessage;
+
+export type CaptionStatus =
+  | "caption_ready"
+  | "unknown_gloss"
+  | "translation_unavailable"
+  | "review_required";
+
+/**
+ * Server -> client: reviewed bilingual display mapping derived from one
+ * prediction. Only caption_ready carries text; it is not a sentence translation.
+ */
+export interface CaptionUpdateMessage {
+  schema_version: typeof STREAM_SCHEMA_VERSION;
+  type: "caption_update";
+  stream_id: string;
+  window_id: number;
+  gloss_id: string | null;
+  thai_caption: string | null;
+  english_caption: string | null;
+  caption_status: CaptionStatus;
+  vocabulary_version: string;
+  model_version: string | null;
+  confidence: number | null;
+  prediction_timestamp_ms: number | null;
+  is_mock: boolean;
+  usage_note: string | null;
+}

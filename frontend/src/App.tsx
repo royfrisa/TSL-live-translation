@@ -1,9 +1,13 @@
+import { useCallback, useState } from "react";
+
 import CameraWorkspace from "./components/CameraWorkspace";
 import CaptionPanel from "./components/CaptionPanel";
 import Header from "./components/Header";
 import StatusMessage from "./components/StatusMessage";
 import { APP_VERSION } from "./config";
 import { useBackendHealth } from "./hooks/useBackendHealth";
+import { addCaptionToHistory, type CaptionEntry } from "./transport/captionHistory";
+import type { CaptionUpdateMessage } from "./transport/messageTypes";
 import type { HealthCheckErrorKind } from "./types/api";
 
 /** User-facing explanations. Raw errors are never shown in the UI. */
@@ -21,6 +25,12 @@ const BACKEND_ERROR_MESSAGES: Record<HealthCheckErrorKind, string> = {
 export default function App() {
   const { connection, health, errorKind, modelStatus, isChecking, retry } =
     useBackendHealth();
+  const [captions, setCaptions] = useState<CaptionEntry[]>([]);
+
+  const handleCaption = useCallback((message: CaptionUpdateMessage) => {
+    setCaptions((history) => addCaptionToHistory(history, message));
+  }, []);
+  const clearCaptions = useCallback(() => setCaptions([]), []);
 
   return (
     <div className="app-shell">
@@ -52,8 +62,12 @@ export default function App() {
         )}
 
         <div className="workspace">
-          <CameraWorkspace />
-          <CaptionPanel modelStatus={modelStatus} />
+          <CameraWorkspace onCaption={handleCaption} />
+          <CaptionPanel
+            modelStatus={modelStatus}
+            history={captions}
+            onClearHistory={clearCaptions}
+          />
         </div>
       </main>
 

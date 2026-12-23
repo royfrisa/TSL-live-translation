@@ -31,6 +31,10 @@ export interface StreamStats {
   predictionsReceived: number;
   lastPredictionStatus: string | null;
   lastPredictionGloss: string | null;
+  /** Caption events received from the server. */
+  captionsReceived: number;
+  lastCaptionStatus: string | null;
+  lastCaptionGloss: string | null;
 }
 
 export function emptyStreamStats(): StreamStats {
@@ -49,6 +53,9 @@ export function emptyStreamStats(): StreamStats {
     predictionsReceived: 0,
     lastPredictionStatus: null,
     lastPredictionGloss: null,
+    captionsReceived: 0,
+    lastCaptionStatus: null,
+    lastCaptionGloss: null,
   };
 }
 

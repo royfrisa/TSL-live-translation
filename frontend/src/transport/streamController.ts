@@ -213,6 +213,11 @@ export function createStreamController(options: StreamControllerOptions): Stream
       stats.lastPredictionStatus = message.status;
       stats.lastPredictionGloss = message.gloss_id;
       publish(true);
+    } else if (message.type === "caption_update") {
+      stats.captionsReceived += 1;
+      stats.lastCaptionStatus = message.caption_status;
+      stats.lastCaptionGloss = message.gloss_id;
+      publish(true);
     } else {
       onServerError?.(message);
     }

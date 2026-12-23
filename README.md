@@ -23,6 +23,7 @@ This repository is a **development scaffold, not a TSL translator**. It contains
 - A React + TypeScript + Vite frontend with a browser camera preview, backend connection status, bilingual caption panels, browser-side MediaPipe hand/pose/face landmark extraction with a canvas overlay, and a bounded WebSocket landmark transport with face-data consent.
 - A FastAPI backend with validated configuration, a typed `/api/health` endpoint, consistent JSON error envelopes, and a `/ws/landmarks` endpoint that validates versioned landmark frames, acknowledges them, and enforces origin and size limits.
 - A modular inference interface awaiting a trained, validated model: artifact loading with integrity/metadata checks, bounded per-stream temporal buffers, threaded and backpressure-limited execution, and separate prediction events (no model artifact exists yet, so no real prediction runs).
+- A bilingual caption engine backed by a versioned gloss registry. Only reviewed/approved mappings are displayed; the registry currently has no verified vocabulary.
 - A lightweight API environment (no PyTorch/OpenCV) plus an optional ML dependency group.
 - A GitHub Actions CI workflow running backend and frontend checks.
 - No trained recognition model, no real caption vocabulary, and no third-party datasets or weights.
@@ -229,6 +230,16 @@ The backend has a model-serving layer but **no trained model**: dataset licensin
 - [`docs/PREDICTION_PROTOCOL.md`](docs/PREDICTION_PROTOCOL.md) — event schema and semantics.
 
 `GET /api/model/status` reports readiness. The mock provider exists only to test the pipeline and is always labelled `is_mock`.
+
+## Captions
+
+Validated predictions can be rendered as reviewed bilingual captions through the versioned gloss registry (`vocabulary/gloss_registry.json`). This is isolated-sign gloss rendering, **not** sentence translation.
+
+- Only entries approved by both mapping and review produce captions; draft, pending, deprecated, or incomplete entries produce explicit non-caption statuses.
+- Unknown glosses are never replaced by invented translations.
+- Mock predictions are hidden from the normal caption interface.
+- The registry has **no verified TSL vocabulary yet**, so real caption validation is blocked pending TSL signer/interpreter review.
+- Details: [`docs/CAPTION_ENGINE.md`](docs/CAPTION_ENGINE.md). `GET /api/caption/status` reports registry readiness.
 
 ## MVP scope boundaries
 

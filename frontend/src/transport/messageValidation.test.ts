@@ -257,3 +257,59 @@ describe("sign prediction messages", () => {
     expect(parseServerMessage(JSON.stringify({ ...prediction, ...overrides }))).toBeNull();
   });
 });
+
+describe("caption update messages", () => {
+  const caption = {
+    schema_version: "1.0",
+    type: "caption_update",
+    stream_id: "stream-demo-0001",
+    window_id: 0,
+    gloss_id: "SYNTH_GREETING",
+    thai_caption: "[ทดสอบ] ทักทาย",
+    english_caption: "[TEST] greeting",
+    caption_status: "caption_ready",
+    vocabulary_version: "0.0.1-test",
+    model_version: "mock-0",
+    confidence: 0.5,
+    prediction_timestamp_ms: 1000,
+    is_mock: false,
+    usage_note: null,
+  };
+
+  it("accepts an approved bilingual caption", () => {
+    expect(parseServerMessage(JSON.stringify(caption))).toMatchObject({
+      type: "caption_update",
+      caption_status: "caption_ready",
+      thai_caption: "[ทดสอบ] ทักทาย",
+    });
+  });
+
+  it("accepts a non-ready status without text", () => {
+    expect(
+      parseServerMessage(
+        JSON.stringify({
+          ...caption,
+          caption_status: "unknown_gloss",
+          thai_caption: null,
+          english_caption: null,
+        }),
+      ),
+    ).toMatchObject({ caption_status: "unknown_gloss", thai_caption: null });
+  });
+
+  it.each([
+    ["ready without Thai", { thai_caption: null }],
+    ["ready without English", { english_caption: null }],
+    ["ready without gloss", { gloss_id: null }],
+    ["unknown with text", { caption_status: "unknown_gloss" }],
+    ["unknown status", { caption_status: "maybe" }],
+    ["empty vocabulary version", { vocabulary_version: "" }],
+    ["confidence out of range", { confidence: 2 }],
+    ["negative window", { window_id: -1 }],
+    ["non-boolean mock flag", { is_mock: "no" }],
+    ["non-string usage note", { usage_note: 3 }],
+    ["unexpected translation field", { translation: "x" }],
+  ])("rejects %s", (_label, overrides) => {
+    expect(parseServerMessage(JSON.stringify({ ...caption, ...overrides }))).toBeNull();
+  });
+});

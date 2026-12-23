@@ -171,6 +171,67 @@ describe("useLandmarkStream", () => {
     expect(mockCreateController).toHaveBeenCalledTimes(1);
   });
 
+  it("forwards caption events to the callback", () => {
+    const onCaption = vi.fn();
+    renderHook(() =>
+      useLandmarkStream({ enabled: true, subscribe, shareFaceData: false, onCaption }),
+    );
+    const caption = {
+      schema_version: "1.0" as const,
+      type: "caption_update" as const,
+      stream_id: "stream-test-01",
+      window_id: 0,
+      gloss_id: "SYNTH_GREETING",
+      thai_caption: "[ทดสอบ]",
+      english_caption: "[TEST]",
+      caption_status: "caption_ready" as const,
+      vocabulary_version: "0.0.1-test",
+      model_version: "mock-0",
+      confidence: 0.5,
+      prediction_timestamp_ms: 1000,
+      is_mock: false,
+      usage_note: null,
+    };
+
+    act(() => clientOptions.onMessage?.(caption));
+
+    expect(onCaption).toHaveBeenCalledWith(caption);
+  });
+
+  it("uses the latest caption callback without recreating the client", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = renderHook(
+      ({ onCaption }) =>
+        useLandmarkStream({ enabled: true, subscribe, shareFaceData: false, onCaption }),
+      { initialProps: { onCaption: first } },
+    );
+    rerender({ onCaption: second });
+
+    act(() =>
+      clientOptions.onMessage?.({
+        schema_version: "1.0",
+        type: "caption_update",
+        stream_id: "stream-test-01",
+        window_id: 0,
+        gloss_id: "G",
+        thai_caption: "ท",
+        english_caption: "E",
+        caption_status: "caption_ready",
+        vocabulary_version: "v",
+        model_version: null,
+        confidence: null,
+        prediction_timestamp_ms: null,
+        is_mock: false,
+        usage_note: null,
+      }),
+    );
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(mockCreateClient).toHaveBeenCalledTimes(1);
+  });
+
   it("exposes manual reconnect", () => {
     const { result } = renderHook(() =>
       useLandmarkStream({ enabled: true, subscribe, shareFaceData: false }),

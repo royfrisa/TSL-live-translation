@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { LandmarkFrame } from "../mediapipe/types";
-import type { ServerMessage } from "./messageTypes";
+import type { CaptionUpdateMessage, ServerMessage } from "./messageTypes";
 import { createStreamController } from "./streamController";
 import type { StreamController } from "./streamController";
 import { emptyStreamStats, type ConnectionState, type StreamStats } from "./streamTypes";
@@ -22,6 +22,8 @@ export interface UseLandmarkStreamOptions {
   subscribe: (listener: (frame: LandmarkFrame) => void) => () => void;
   /** Explicit user consent for transmitting face-derived data. */
   shareFaceData: boolean;
+  /** Receives validated caption events (history/presentation lives elsewhere). */
+  onCaption?: (message: CaptionUpdateMessage) => void;
 }
 
 export interface UseLandmarkStreamResult {
@@ -39,6 +41,7 @@ export function useLandmarkStream({
   enabled,
   subscribe,
   shareFaceData,
+  onCaption,
 }: UseLandmarkStreamOptions): UseLandmarkStreamResult {
   const [connectionState, setConnectionState] = useState<ConnectionState>("disconnected");
   const [stats, setStats] = useState<StreamStats>(emptyStreamStats);
@@ -47,11 +50,16 @@ export function useLandmarkStream({
   const clientRef = useRef<WebSocketClient | null>(null);
   const controllerRef = useRef<StreamController | null>(null);
   const shareFaceDataRef = useRef(shareFaceData);
+  const onCaptionRef = useRef(onCaption);
   const lastStatsPublishedAtRef = useRef(0);
 
   useEffect(() => {
     shareFaceDataRef.current = shareFaceData;
   }, [shareFaceData]);
+
+  useEffect(() => {
+    onCaptionRef.current = onCaption;
+  }, [onCaption]);
 
   useEffect(() => {
     const client = createWebSocketClient({
@@ -62,6 +70,7 @@ export function useLandmarkStream({
       },
       onMessage: (message: ServerMessage) => {
         controllerRef.current?.handleServerMessage(message);
+        if (message.type === "caption_update") onCaptionRef.current?.(message);
         if (message.type === "error") setServerError(message.message);
       },
       onInvalidMessage: () =>

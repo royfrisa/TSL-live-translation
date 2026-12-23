@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tsl-live-translation.local/vocabulary/gloss_registry.schema.json",
+  "title": "TSL gloss registry document",
+  "description": "Documentation schema. The backend validates with Pydantic (backend/app/schemas/gloss.py); keep both in sync (a backend test compares field names).",
+  "type": "object",
+  "required": ["schema_version", "vocabulary_version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "vocabulary_version": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "notice": { "type": ["string", "null"] },
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "gloss_id",
+        "display_name",
+        "mapping_status",
+        "review_status",
+        "vocabulary_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "gloss_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "thai_caption": { "type": ["string", "null"] },
+        "english_caption": { "type": ["string", "null"] },
+        "usage_note": { "type": ["string", "null"] },
+        "mapping_status": {
+          "enum": ["draft", "pending_review", "approved", "deprecated"]
+        },
+        "review_status": {
+          "enum": ["unreviewed", "in_review", "approved", "rejected"]
+        },
+        "vocabulary_version": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "source_reference": { "type": ["string", "null"] },
+        "reviewer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": ["string", "null"] },
+            "role": { "type": ["string", "null"] },
+            "reviewed_at": { "type": ["string", "null"] }
+          }
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["thai_caption", "english_caption"],
+            "additionalProperties": false,
+            "properties": {
+              "thai_caption": { "type": "string" },
+              "english_caption": { "type": "string" },
+              "context": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

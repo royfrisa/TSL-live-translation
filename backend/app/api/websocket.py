@@ -284,6 +284,15 @@ async def landmark_stream(websocket: WebSocket) -> None:
                 outcome = None
             if outcome is not None and outcome.event is not None:
                 await websocket.send_json(outcome.event.model_dump())
+                try:
+                    caption = websocket.app.state.caption_service.caption_for(
+                        outcome.event, prediction_timestamp_ms=frame.captured_at_ms
+                    )
+                except Exception:
+                    logger.exception("Caption generation failed")
+                    caption = None
+                if caption is not None:
+                    await websocket.send_json(caption.model_dump())
     except WebSocketDisconnect:
         return
     except RuntimeError:
