@@ -1,0 +1,24 @@
+{
+  "template_version": "1.0",
+  "notice": "TEMPLATE ONLY - not production vocabulary. Replace every REPLACE_* placeholder with sourced, human-reviewed information. Do not copy restricted dataset labels or translations without permission. See docs/REGISTRY_CONTRIBUTION.md and docs/VOCABULARY_GOVERNANCE.md.",
+  "instructions": [
+    "Open a contribution proposal using this structure; do not commit unreviewed translations to vocabulary/gloss_registry.json.",
+    "Provide linguistic provenance in source_reference and attach references in the proposal.",
+    "Leave linguistic_review, translation_review and approval absent until qualified humans record real decisions.",
+    "Maintainers run automated validation and verify review records before publication."
+  ],
+  "entry": {
+    "gloss_id": "REPLACE_ME_UNIQUE_GLOSS_ID",
+    "display_name": "REPLACE: human-readable gloss name",
+    "definition": "REPLACE: definition or usage explanation",
+    "thai_caption": null,
+    "english_caption": null,
+    "usage_note": "REPLACE: optional usage note",
+    "mapping_status": "draft",
+    "review_status": "unreviewed",
+    "workflow_status": "proposed",
+    "vocabulary_version": "REPLACE_WITH_REGISTRY_VERSION",
+    "source_reference": "REPLACE: citation, URL, or permission reference",
+    "alternatives": []
+  }
+}

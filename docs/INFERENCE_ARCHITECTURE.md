@@ -116,9 +116,29 @@ No model inference latency can be reported because no model exists. The mock pro
 
 The bilingual caption engine (`app/services/gloss_processor.py`, `translation_resolver.py`, `caption_formatter.py`, `caption_service.py`; see [`CAPTION_ENGINE.md`](CAPTION_ENGINE.md)) consumes only validated `SignPredictionEvent` values. It does not import adapter internals or inspect raw landmarks and never performs recognition.
 
-## Future multimodal compatibility
+## Future multimodal compatibility (Step 10 boundaries)
 
-Future Hand Encoder, Pose Encoder, Face Encoder, Multimodal Feature Fusion, and Temporal Recognition Model components remain behind the existing `ModelAdapter` interface and preprocessing/feature-schema registry. A multimodal model can plug in as another registered feature extractor + adapter; its output is validated into the existing `sign_prediction` event. The caption engine then consumes that validated prediction with no redesign: current predictions carry one `gloss_id`, while the caption pipeline already supports ordered `gloss_sequence` inputs with additive sequence metadata for future sequence-aware providers. No modality-specific fields or artificial recognition results are created now, and caption logic remains independent of model architecture.
+No Hand Encoder, Pose Encoder, Face Encoder, Multimodal Feature Fusion, Temporal Recognition Model, or Sign Segmentation Model is implemented, trained, or simulated. All future components must preserve the existing boundary:
+
+```text
+ModelAdapter → Feature Schema → Inference Service → SignPrediction → Caption Engine
+```
+
+The caption engine must continue to consume only validated `SignPredictionEvent` / explicit `gloss_sequence` data; it must never import adapter internals, inspect raw landmarks, or generate sentences. Multimodal work requires project-lead approval and the following documented requirements before implementation:
+
+| Requirement | Rule |
+|---|---|
+| **Explicit feature schemas** | Each modality/fusion config declares a versioned feature schema, extractor, required feature names/order, input dimension, and golden fixtures checked by both ML and backend tests. No implicit concatenation or undocumented tensors. |
+| **Synchronized modalities** | Frames/features carry common timestamps/frame indices; alignment policy and tolerance are explicit. Unsynchronized frames are never silently mixed. |
+| **Missing-modality behavior** | Missing hand/pose/face modalities stay explicit (null/mask) with documented fallback or abstention. Required vs optional modalities are declared by the model; no hidden zero-fill. |
+| **Preprocessing consistency** | Inference reuses the exact training preprocessing code and version (`SharedMlFeatureExtractor` or future registered extractor); mismatches fail registry checks. |
+| **Signer-independent splits and evaluation** | Datasets split by signer with leakage checks; evaluation reports signer-independent results and does not train/claim results without lawful data. |
+| **Per-modality baselines and ablations** | Before claiming multimodal benefit, report a baseline per modality and ablations showing each modality's contribution. No simulated ablation results. |
+| **Separate segmentation vs recognition evaluation** | Sign segmentation evaluation (boundaries, tolerance, separate metrics) is distinct from gloss recognition and caption evaluation. Human-approved segmentation annotations are required (`docs/SEGMENTATION_SPEC.md`). |
+| **Caption integration** | Future multi-gloss predictions must use the validated ordered `gloss_sequence` and remain subject to the default-off sequence caption policy, exact human-approved phrase mappings, and approved segmentation evidence (`docs/CAPTION_ENGINE.md`). |
+| **Privacy, licensing, artifact provenance** | Dataset/privacy prerequisites in `docs/DATASET_AUDIT.md` must be met; artifacts require checksum/version verification and approved storage/licensing. No weights committed without approval. |
+
+No camera or MediaPipe capture changes, no model training, no encoder/fusion implementation, no multimodal fixture simulations, and no WebSocket contract changes are part of Step 10.
 
 ## Security
 

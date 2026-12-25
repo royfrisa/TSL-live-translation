@@ -98,3 +98,21 @@ These are questions only; no owner was contacted and no terms were agreed on the
 ## Decision
 
 No real data is used for training until the project lead resolves these permissions. The pipeline stays fully synthetic and reports are labelled as such.
+
+## Dataset and privacy prerequisites (Step 10)
+
+No vocabulary contribution, segmentation annotation, model training, or real signer media may be imported or collected until all of the following are documented and approved by the project lead:
+
+| Prerequisite | Requirement |
+|---|---|
+| **Licensing** | Written permission covering training, evaluation, annotation, model-weight publication, redistribution, derivative works, and commercial/non-commercial use as applicable. CC BY-NC-SA and unclear licenses must not be assumed to permit model/artifact release. |
+| **Consent** | Informed, recorded consent from signers for recording, landmark extraction, annotation, training, evaluation, and any approved reuse. No identifiable signer data is collected or published without authorization. |
+| **Annotation rights** | Clear rights to create, use, share, and publish gloss mappings, Thai/English translations, segmentation annotations, and derived metadata. Dataset labels/translations must not be copied into the registry without permission. |
+| **Provenance** | Source citation, dataset version/commit, license snapshot, permission records, and chain of custody for every resource. Registry `source_reference` must point to real provenance, not invented or placeholder citations. |
+| **Privacy and minimization** | Use pseudonymous IDs; never commit raw video, audio, images, landmarks, face data, or direct identifiers to the repository or registry. Keep any mapping from pseudonymous IDs to media in an access-controlled store; apply minimization and purpose limitation. |
+| **Retention and deletion** | Document retention periods, access controls, deletion/withdrawal procedures, and who is responsible. Do not retain raw media longer than necessary or beyond consent. |
+| **Reviewer qualification** | Document qualifications and roles for TSL reviewers, Thai/English translation reviewers, and approvers (`docs/VOCABULARY_GOVERNANCE.md`), including regional/dialect coverage and conflict-of-interest handling. Reviewer IDs/records must be auditable. |
+| **Regional variation** | Record regional/dialect variants as reviewed alternatives where applicable rather than forcing one universal written equivalent; state which regions/variants reviewers cover. |
+| **No unauthorized import** | No external datasets, scraped clips, third-party translation/LLM APIs, or identifiable media are imported or queried without explicit project-lead authorization. |
+
+Until these prerequisites are met, the production registry stays empty, annotations remain synthetic-only, and no model is trained or claimed.

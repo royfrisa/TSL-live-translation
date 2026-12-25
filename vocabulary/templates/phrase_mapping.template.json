@@ -1,0 +1,29 @@
+{
+  "template_version": "1.0",
+  "notice": "TEMPLATE ONLY - not production vocabulary. Replace every REPLACE_* placeholder with sourced, human-reviewed information. Phrase mappings require an exact ordered gloss sequence and, before publication, approved segmentation annotation evidence. See docs/REGISTRY_CONTRIBUTION.md, docs/VOCABULARY_GOVERNANCE.md and docs/SEGMENTATION_SPEC.md.",
+  "instructions": [
+    "List the exact ordered gloss IDs that the reviewed phrase represents; do not use this to generate grammar.",
+    "Provide linguistic provenance in source_reference and attach references in the proposal.",
+    "Leave linguistic_review, translation_review, approval and segmentation_evidence absent until real reviewers record approval.",
+    "Maintainers validate the referenced annotation set with SegmentationValidator before publication."
+  ],
+  "phrase_mapping": {
+    "phrase_id": "REPLACE_ME_UNIQUE_PHRASE_ID",
+    "gloss_sequence": [
+      "REPLACE_ME_FIRST_GLOSS_ID",
+      "REPLACE_ME_SECOND_GLOSS_ID"
+    ],
+    "display_name": "REPLACE: human-readable phrase name",
+    "definition": "REPLACE: definition or usage explanation",
+    "thai_caption": null,
+    "english_caption": null,
+    "usage_note": "REPLACE: optional usage note",
+    "mapping_status": "draft",
+    "review_status": "unreviewed",
+    "workflow_status": "proposed",
+    "vocabulary_version": "REPLACE_WITH_REGISTRY_VERSION",
+    "source_reference": "REPLACE: citation, URL, or permission reference",
+    "alternatives": [],
+    "segmentation_evidence": null
+  }
+}

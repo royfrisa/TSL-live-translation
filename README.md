@@ -23,7 +23,7 @@ This repository is a **development scaffold, not a TSL translator**. It contains
 - A React + TypeScript + Vite frontend with a browser camera preview, backend connection status, bilingual caption panels, browser-side MediaPipe hand/pose/face landmark extraction with a canvas overlay, and a bounded WebSocket landmark transport with face-data consent.
 - A FastAPI backend with validated configuration, a typed `/api/health` endpoint, consistent JSON error envelopes, and a `/ws/landmarks` endpoint that validates versioned landmark frames, acknowledges them, and enforces origin and size limits.
 - A modular inference interface awaiting a trained, validated model: artifact loading with integrity/metadata checks, bounded per-stream temporal buffers, threaded and backpressure-limited execution, and separate prediction events (no model artifact exists yet, so no real prediction runs).
-- A bilingual caption engine backed by a versioned gloss registry. Only reviewed/approved mappings are displayed; the registry currently has no verified vocabulary. Partial sequence results are explicitly labelled, and unknown, unavailable, review-pending, or deprecated mappings never produce invented text.
+- A bilingual caption engine backed by a versioned, human-governed gloss registry. Only fully published mappings with recorded linguistic/translation review and approval are displayed; the production registry currently has no verified vocabulary. Multi-gloss sequences are never concatenated into sentence captions, sequence-level captions remain disabled by default pending validated segmentation annotations and approved phrase mappings, and unknown, unavailable, review-pending, or deprecated mappings never produce invented text.
 - A lightweight API environment (no PyTorch/OpenCV) plus an optional ML dependency group.
 - A GitHub Actions CI workflow running backend and frontend checks.
 - No trained recognition model, no real caption vocabulary, and no third-party datasets or weights.
@@ -81,7 +81,9 @@ tests/backend/      Pytest suite
 tests/integration/  Cross-module integration tests (added in later steps)
 tests/fixtures/     Shared JSON contract fixtures validated by TS and Python
 docs/               Documentation (SETUP, ARCHITECTURE, DATASET_AUDIT, DATA_DICTIONARY,
-                    LANDMARK_DATA_CONTRACT, WEBSOCKET_PROTOCOL, ADRs)
+                    CAPTION_ENGINE, VOCABULARY_GOVERNANCE, REGISTRY_CONTRIBUTION,
+                    SEGMENTATION_SPEC, LANDMARK_DATA_CONTRACT, WEBSOCKET_PROTOCOL, ADRs)
+vocabulary/         Production gloss registry (empty), schema, metadata, templates
 scripts/            setup_macos.sh, test_all.sh, download_mediapipe_models.sh
 .github/workflows/  CI (backend, frontend, ML jobs)
 .env.example        Environment variable template (copy to .env)

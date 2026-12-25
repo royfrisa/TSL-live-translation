@@ -31,15 +31,43 @@ def base_document(entries: list[dict] | None = None, version: str = "1.0.0") -> 
     }
 
 
+def governance() -> dict:
+    return {
+        "definition": "Synthetic definition for tests only.",
+        "source_reference": "synthetic fixture",
+        "linguistic_review": {
+            "reviewer_id": "SYNTH_TSL_REVIEWER",
+            "role": "tsl_reviewer",
+            "qualification": "Synthetic qualification",
+            "reviewed_at": "2026-01-01",
+            "decision": "approved",
+        },
+        "translation_review": {
+            "reviewer_id": "SYNTH_TRANSLATION_REVIEWER",
+            "role": "translation_reviewer",
+            "qualification": "Synthetic qualification",
+            "reviewed_at": "2026-01-01",
+            "decision": "approved",
+        },
+        "approval": {
+            "approver_id": "SYNTH_APPROVER",
+            "role": "approver",
+            "approved_at": "2026-01-01",
+        },
+    }
+
+
 def entry(gloss_id: str = "G01", **overrides) -> dict:
     data = {
         "gloss_id": gloss_id,
         "display_name": "Synthetic entry",
         "mapping_status": "approved",
         "review_status": "approved",
+        "workflow_status": "published",
         "vocabulary_version": "1.0.0",
         "thai_caption": "[ทดสอบ]",
         "english_caption": "[TEST]",
+        **governance(),
     }
     data.update(overrides)
     return data
@@ -50,7 +78,7 @@ def test_loads_the_synthetic_fixture(test_registry_path: Path) -> None:
 
     assert registry.vocabulary_version == "0.0.1-test"
     assert registry.entry_count == 10
-    assert registry.approved_entry_count == 5  # greeting + first/second + two text-incomplete entries
+    assert registry.approved_entry_count == 3  # published greeting + two phrase tokens
     assert registry.phrase_mapping_count == 2
     assert registry.get("SYNTH_GREETING") is not None
     assert registry.get("UNKNOWN") is None
@@ -176,9 +204,18 @@ def test_duplicate_phrase_ids_and_sequences_are_rejected(tmp_path: Path) -> None
         "display_name": "Synthetic phrase",
         "mapping_status": "approved",
         "review_status": "approved",
+        "workflow_status": "published",
         "vocabulary_version": "1.0.0",
         "thai_caption": "[ทดสอบ]",
         "english_caption": "[TEST]",
+        "segmentation_evidence": {
+            "annotation_set_id": "SYNTH_ANNOTATION_SET",
+            "annotation_schema_version": "1.0",
+            "review_status": "approved",
+            "reviewer_id": "SYNTH_ANNOTATION_REVIEWER",
+            "reviewed_at": "2026-01-01",
+        },
+        **governance(),
     }
 
     duplicate_id = write_registry(
@@ -203,9 +240,18 @@ def test_phrase_mapping_version_must_match_registry(tmp_path: Path) -> None:
         "display_name": "Synthetic phrase",
         "mapping_status": "approved",
         "review_status": "approved",
+        "workflow_status": "published",
         "vocabulary_version": "9.9.9",
         "thai_caption": "[ทดสอบ]",
         "english_caption": "[TEST]",
+        "segmentation_evidence": {
+            "annotation_set_id": "SYNTH_ANNOTATION_SET",
+            "annotation_schema_version": "1.0",
+            "review_status": "approved",
+            "reviewer_id": "SYNTH_ANNOTATION_REVIEWER",
+            "reviewed_at": "2026-01-01",
+        },
+        **governance(),
     }
     path = write_registry(
         tmp_path / "registry.json",

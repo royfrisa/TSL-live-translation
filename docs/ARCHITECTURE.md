@@ -66,10 +66,12 @@ State separation is deliberate: **camera**, **backend health**, **model readines
 | `schemas/landmark_stream.py` | Canonical v1.0 contract |
 | `schemas/prediction.py` | `sign_prediction` event + model status |
 | `schemas/caption.py` | `caption_update` event + caption registry status |
-| `schemas/gloss.py` | Gloss entry, phrase mapping, registry document schemas |
+| `schemas/gloss.py` | Gloss entry, phrase mapping, governance review/approval, registry document schemas |
+| `schemas/segmentation.py` | Versioned segmentation annotation schema (pseudonymous, no raw media) |
 | `services/gloss_registry.py` | Versioned registry loading and validation |
+| `services/segmentation_validation.py` | Segmentation annotation semantic validation (boundaries, overlaps, gloss refs, review approval) |
 | `services/gloss_processor.py` | Gloss sequence validation/order preservation |
-| `services/translation_resolver.py` | Approved gloss/phrase mapping resolution |
+| `services/translation_resolver.py` | Approved gloss/phrase mapping resolution with default-off sequence gate |
 | `services/caption_formatter.py` | Standardized caption event formatting |
 | `services/caption_service.py` | Caption pipeline facade used by WebSocket |
 | `schemas/landmarks.py` | Legacy 0.1 packet and prediction shapes |
@@ -103,6 +105,6 @@ Camera hardware, MediaPipe model accuracy, and device performance are **not** co
 
 - **Inference (Step 7)**: `backend/app/services/inference_service.py` behind the ack path; the ack contract already distinguishes receipt from recognition.
 - **Recognition model (ML)**: consumes `LandmarkFrame` sequences; the wire contract preserves coordinate spaces and handedness for features.
-- **Captions (Step 9)**: separate gloss/phrase → reviewed Thai/English registry, independent of the model; statuses and accessibility documented in [`CAPTION_ENGINE.md`](CAPTION_ENGINE.md). Production vocabulary is empty pending TSL reviewer approval.
-- **Future multimodal models**: hand/pose/face encoders and fusion remain behind `ModelAdapter`; captions consume only validated predictions, so no caption redesign is required.
+- **Captions (Step 9–10)**: separate gloss/phrase → reviewed Thai/English registry, independent of the model; governance lifecycle and statuses documented in [`CAPTION_ENGINE.md`](CAPTION_ENGINE.md), [`VOCABULARY_GOVERNANCE.md`](VOCABULARY_GOVERNANCE.md), and [`SEGMENTATION_SPEC.md`](SEGMENTATION_SPEC.md). Production vocabulary is empty pending TSL reviewer approval; production sequence captions are disabled by default. Multi-gloss sequences are never captioned by concatenating per-gloss text.
+- **Future multimodal models**: hand/pose/face encoders, fusion, temporal recognition, and possible segmentation models remain behind `ModelAdapter` and versioned feature schemas; captions consume only validated predictions (see [`INFERENCE_ARCHITECTURE.md`](INFERENCE_ARCHITECTURE.md)). No multimodal model was trained or simulated.
 - **WebSocket persistence / temporal models**: intentionally absent; the backend keeps only per-connection ordering and bounded caption-dedupe state.

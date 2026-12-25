@@ -71,10 +71,14 @@ class GlossRegistry:
 
     @property
     def approved_entry_count(self) -> int:
+        """Count gloss entries published under the full governance workflow."""
+
         return sum(
             1
             for entry in self._entries.values()
-            if entry.mapping_status == "approved" and entry.review_status == "approved"
+            if entry.mapping_status == "approved"
+            and entry.review_status == "approved"
+            and entry.workflow_status == "published"
         )
 
     def get(self, gloss_id: str) -> GlossEntry | None:
