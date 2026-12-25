@@ -350,7 +350,7 @@ INFERENCE_PROVIDER=none          # none | mock | artifact
 
 ## Caption engine
 
-`sign_prediction` events are mapped to reviewed Thai/English text through a versioned gloss registry (`vocabulary/gloss_registry.json`). Only entries with `mapping_status=approved` and `review_status=approved` produce captions.
+`sign_prediction` events are mapped to reviewed Thai/English text through a versioned gloss registry (`vocabulary/gloss_registry.json`) using the deterministic pipeline `GlossProcessor → TranslationResolver → CaptionFormatter`. Only entries with `mapping_status=approved` and `review_status=approved` produce captions. Phrase-level mappings (`phrase_mappings[]`) are supported as an explicit approved resource, and partial sequences are labelled `partial_translation`, never complete. Production contains no verified vocabulary or phrase mappings yet.
 
 ```bash
 # Registry readiness (also shows the vocabulary version)

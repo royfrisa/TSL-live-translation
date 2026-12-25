@@ -112,6 +112,14 @@ No model inference latency can be reported because no model exists. The mock pro
 4. Verify `GET /api/model/status` reports `ready` with the expected version.
 5. Review the gloss vocabulary and sign segmentation with TSL linguistic experts before user-facing claims.
 
+## Caption engine independence
+
+The bilingual caption engine (`app/services/gloss_processor.py`, `translation_resolver.py`, `caption_formatter.py`, `caption_service.py`; see [`CAPTION_ENGINE.md`](CAPTION_ENGINE.md)) consumes only validated `SignPredictionEvent` values. It does not import adapter internals or inspect raw landmarks and never performs recognition.
+
+## Future multimodal compatibility
+
+Future Hand Encoder, Pose Encoder, Face Encoder, Multimodal Feature Fusion, and Temporal Recognition Model components remain behind the existing `ModelAdapter` interface and preprocessing/feature-schema registry. A multimodal model can plug in as another registered feature extractor + adapter; its output is validated into the existing `sign_prediction` event. The caption engine then consumes that validated prediction with no redesign: current predictions carry one `gloss_id`, while the caption pipeline already supports ordered `gloss_sequence` inputs with additive sequence metadata for future sequence-aware providers. No modality-specific fields or artificial recognition results are created now, and caption logic remains independent of model architecture.
+
 ## Security
 
 - Artifacts are validated (format, metadata, checksum, schema/version) **before** deserialization; only trusted locations may be loaded, since joblib/pickle can execute code.

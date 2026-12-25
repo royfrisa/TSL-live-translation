@@ -7,6 +7,7 @@ Run locally with:
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import logging
 from pathlib import Path
 from typing import AsyncIterator
 
@@ -25,8 +26,6 @@ from app.services.preprocessing_service import (
     PreprocessingService,
     SharedMlFeatureExtractor,
 )
-
-import logging
 
 logger = logging.getLogger(__name__)
 

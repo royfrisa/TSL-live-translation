@@ -1,6 +1,6 @@
 # Architecture
 
-System overview for the TSL Live Translation MVP. Recognition and translation are **not implemented**: the pipeline currently ends at validated landmark transport.
+System overview for the TSL Live Translation MVP. Recognition and translation are **not fully implemented**: the backend has inference infrastructure awaiting a trained model, and a reviewed gloss-caption pipeline awaiting verified vocabulary. The production caption registry is empty.
 
 ## Data flow
 
@@ -66,11 +66,14 @@ State separation is deliberate: **camera**, **backend health**, **model readines
 | `schemas/landmark_stream.py` | Canonical v1.0 contract |
 | `schemas/prediction.py` | `sign_prediction` event + model status |
 | `schemas/caption.py` | `caption_update` event + caption registry status |
-| `schemas/gloss.py` | Gloss registry entry/document schemas |
+| `schemas/gloss.py` | Gloss entry, phrase mapping, registry document schemas |
 | `services/gloss_registry.py` | Versioned registry loading and validation |
-| `services/caption_service.py` | Reviewed gloss → bilingual caption mapping |
+| `services/gloss_processor.py` | Gloss sequence validation/order preservation |
+| `services/translation_resolver.py` | Approved gloss/phrase mapping resolution |
+| `services/caption_formatter.py` | Standardized caption event formatting |
+| `services/caption_service.py` | Caption pipeline facade used by WebSocket |
 | `schemas/landmarks.py` | Legacy 0.1 packet and prediction shapes |
-| `services/inference_service.py` | Placeholder adapter for a future trained model |
+| `services/inference_service.py` | Inference orchestration (mock or verified artifact; no real model yet) |
 
 ## Contracts
 
@@ -100,5 +103,6 @@ Camera hardware, MediaPipe model accuracy, and device performance are **not** co
 
 - **Inference (Step 7)**: `backend/app/services/inference_service.py` behind the ack path; the ack contract already distinguishes receipt from recognition.
 - **Recognition model (ML)**: consumes `LandmarkFrame` sequences; the wire contract preserves coordinate spaces and handedness for features.
-- **Captions (Step 8)**: separate gloss → Thai/English dictionary; never generated from uncertain predictions.
-- **WebSocket persistence / temporal models**: intentionally absent; the backend keeps only per-connection ordering state.
+- **Captions (Step 9)**: separate gloss/phrase → reviewed Thai/English registry, independent of the model; statuses and accessibility documented in [`CAPTION_ENGINE.md`](CAPTION_ENGINE.md). Production vocabulary is empty pending TSL reviewer approval.
+- **Future multimodal models**: hand/pose/face encoders and fusion remain behind `ModelAdapter`; captions consume only validated predictions, so no caption redesign is required.
+- **WebSocket persistence / temporal models**: intentionally absent; the backend keeps only per-connection ordering and bounded caption-dedupe state.

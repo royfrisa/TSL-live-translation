@@ -297,11 +297,64 @@ describe("caption update messages", () => {
     ).toMatchObject({ caption_status: "unknown_gloss", thai_caption: null });
   });
 
+  it("accepts a partial translation with sequence metadata", () => {
+    expect(
+      parseServerMessage(
+        JSON.stringify({
+          ...caption,
+          gloss_id: null,
+          gloss_sequence: ["G01", "G02"],
+          thai_caption: "[ทดสอบ] บางส่วน",
+          english_caption: null,
+          caption_status: "partial_translation",
+          sequence_start: 0,
+          sequence_end: 9,
+        }),
+      ),
+    ).toMatchObject({
+      type: "caption_update",
+      caption_status: "partial_translation",
+      gloss_id: null,
+      gloss_sequence: ["G01", "G02"],
+      english_caption: null,
+    });
+  });
+
   it.each([
     ["ready without Thai", { thai_caption: null }],
     ["ready without English", { english_caption: null }],
     ["ready without gloss", { gloss_id: null }],
     ["unknown with text", { caption_status: "unknown_gloss" }],
+    [
+      "partial without gloss",
+      {
+        caption_status: "partial_translation",
+        gloss_id: null,
+        gloss_sequence: null,
+        thai_caption: "[ทดสอบ]",
+        english_caption: null,
+      },
+    ],
+    [
+      "partial without text",
+      {
+        caption_status: "partial_translation",
+        gloss_id: null,
+        gloss_sequence: ["G01"],
+        thai_caption: null,
+        english_caption: null,
+      },
+    ],
+    [
+      "partial with empty text",
+      {
+        caption_status: "partial_translation",
+        gloss_id: null,
+        gloss_sequence: ["G01"],
+        thai_caption: "",
+        english_caption: null,
+      },
+    ],
     ["unknown status", { caption_status: "maybe" }],
     ["empty vocabulary version", { vocabulary_version: "" }],
     ["confidence out of range", { confidence: 2 }],
@@ -309,6 +362,12 @@ describe("caption update messages", () => {
     ["non-boolean mock flag", { is_mock: "no" }],
     ["non-string usage note", { usage_note: 3 }],
     ["unexpected translation field", { translation: "x" }],
+    ["empty gloss sequence", { gloss_sequence: [] }],
+    ["malformed gloss sequence token", { gloss_sequence: ["G01", 7] }],
+    ["whitespace gloss sequence token", { gloss_sequence: [" G01"] }],
+    ["negative sequence start", { sequence_start: -1 }],
+    ["reversed sequence", { sequence_start: 5, sequence_end: 4 }],
+    ["empty string caption", { thai_caption: "" }],
   ])("rejects %s", (_label, overrides) => {
     expect(parseServerMessage(JSON.stringify({ ...caption, ...overrides }))).toBeNull();
   });

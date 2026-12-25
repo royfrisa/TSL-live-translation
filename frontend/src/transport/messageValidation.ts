@@ -33,6 +33,7 @@ const PREDICTION_STATUSES = new Set([
 ]);
 const CAPTION_STATUSES = new Set([
   "caption_ready",
+  "partial_translation",
   "unknown_gloss",
   "translation_unavailable",
   "review_required",
@@ -350,6 +351,34 @@ export function validateSignPrediction(value: unknown): ValidationResult<SignPre
   return { ok: true, value: value as unknown as SignPredictionMessage };
 }
 
+function isValidGlossToken(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  if (value.length < 1 || value.length > 64 || value.trim() !== value) return false;
+  for (const char of value) {
+    const code = char.charCodeAt(0);
+    if (code < 32 || code === 127) return false;
+  }
+  return true;
+}
+
+function isValidGlossSequence(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  return (
+    Array.isArray(value) &&
+    value.length >= 1 &&
+    value.length <= 32 &&
+    value.every(isValidGlossToken)
+  );
+}
+
+function isOptionalNonNegativeInteger(value: unknown): boolean {
+  return value === null || value === undefined || isNonNegativeInteger(value);
+}
+
+function isOptionalNonEmptyCaption(value: unknown): boolean {
+  return value === null || value === undefined || (typeof value === "string" && value.length > 0);
+}
+
 export function validateCaptionUpdate(value: unknown): ValidationResult<CaptionUpdateMessage> {
   if (
     !isRecord(value) ||
@@ -359,6 +388,7 @@ export function validateCaptionUpdate(value: unknown): ValidationResult<CaptionU
       "stream_id",
       "window_id",
       "gloss_id",
+      "gloss_sequence",
       "thai_caption",
       "english_caption",
       "caption_status",
@@ -366,6 +396,8 @@ export function validateCaptionUpdate(value: unknown): ValidationResult<CaptionU
       "model_version",
       "confidence",
       "prediction_timestamp_ms",
+      "sequence_start",
+      "sequence_end",
       "is_mock",
       "usage_note",
     ]) ||
@@ -373,28 +405,61 @@ export function validateCaptionUpdate(value: unknown): ValidationResult<CaptionU
     value.type !== "caption_update" ||
     typeof value.stream_id !== "string" ||
     !isNonNegativeInteger(value.window_id) ||
-    !(value.gloss_id === null || typeof value.gloss_id === "string") ||
-    !(value.thai_caption === null || typeof value.thai_caption === "string") ||
-    !(value.english_caption === null || typeof value.english_caption === "string") ||
+    !(
+      value.gloss_id === null ||
+      value.gloss_id === undefined ||
+      (typeof value.gloss_id === "string" &&
+        value.gloss_id.length >= 1 &&
+        value.gloss_id.length <= 64)
+    ) ||
+    !isValidGlossSequence(value.gloss_sequence) ||
+    !isOptionalNonEmptyCaption(value.thai_caption) ||
+    !isOptionalNonEmptyCaption(value.english_caption) ||
     typeof value.caption_status !== "string" ||
     !CAPTION_STATUSES.has(value.caption_status) ||
     typeof value.vocabulary_version !== "string" ||
     value.vocabulary_version.length === 0 ||
     !(value.model_version === null || typeof value.model_version === "string") ||
     !isConfidenceOrNull(value.confidence) ||
-    !(value.prediction_timestamp_ms === null || isNonNegativeInteger(value.prediction_timestamp_ms)) ||
+    !isOptionalNonNegativeInteger(value.prediction_timestamp_ms) ||
+    !isOptionalNonNegativeInteger(value.sequence_start) ||
+    !isOptionalNonNegativeInteger(value.sequence_end) ||
     typeof value.is_mock !== "boolean" ||
     !(value.usage_note === null || typeof value.usage_note === "string")
   ) {
     return { ok: false, issues: ["invalid caption_update"] };
   }
 
+  if (
+    typeof value.sequence_start === "number" &&
+    typeof value.sequence_end === "number" &&
+    value.sequence_end < value.sequence_start
+  ) {
+    return { ok: false, issues: ["sequence_end must be >= sequence_start"] };
+  }
+
+  const hasGloss =
+    (typeof value.gloss_id === "string" && value.gloss_id.length > 0) ||
+    (Array.isArray(value.gloss_sequence) && value.gloss_sequence.length > 0);
+  const thai = typeof value.thai_caption === "string" && value.thai_caption.length > 0;
+  const english =
+    typeof value.english_caption === "string" && value.english_caption.length > 0;
+
   if (value.caption_status === "caption_ready") {
-    if (!value.gloss_id || !value.thai_caption || !value.english_caption) {
+    if (!hasGloss || !thai || !english) {
       return { ok: false, issues: ["caption_ready requires a gloss and both captions"] };
     }
-  } else if (value.thai_caption !== null || value.english_caption !== null) {
-    return { ok: false, issues: ["only caption_ready may include caption text"] };
+  } else if (value.caption_status === "partial_translation") {
+    if (!hasGloss || (!thai && !english)) {
+      return {
+        ok: false,
+        issues: ["partial_translation requires a gloss and at least one caption"],
+      };
+    }
+  } else if (value.thai_caption !== null && value.thai_caption !== undefined) {
+    return { ok: false, issues: ["only ready statuses may include caption text"] };
+  } else if (value.english_caption !== null && value.english_caption !== undefined) {
+    return { ok: false, issues: ["only ready statuses may include caption text"] };
   }
 
   return { ok: true, value: value as unknown as CaptionUpdateMessage };

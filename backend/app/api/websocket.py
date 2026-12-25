@@ -14,7 +14,8 @@ from __future__ import annotations
 import json
 import logging
 import time
-from dataclasses import dataclass
+from collections import OrderedDict
+from dataclasses import dataclass, field
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -43,6 +44,7 @@ router = APIRouter()
 LEGACY_SCHEMA_VERSION = "0.1"
 STREAM_SCHEMA_VERSION = "1.0"
 SUPPORTED_SCHEMA_VERSIONS = (STREAM_SCHEMA_VERSION, LEGACY_SCHEMA_VERSION)
+MAX_TRACKED_CAPTION_KEYS = 64
 
 
 @dataclass
@@ -51,6 +53,18 @@ class _StreamState:
 
     stream_id: str | None = None
     last_sequence: int | None = None
+    # Bounded set of (stream_id, window_id) predictions that already produced
+    # a caption event on this connection. Avoids duplicate caption events.
+    caption_keys: OrderedDict[tuple[str, int], None] = field(default_factory=OrderedDict)
+
+    def mark_caption_emitted(self, stream_id: str, window_id: int) -> bool:
+        key = (stream_id, window_id)
+        if key in self.caption_keys:
+            return False
+        self.caption_keys[key] = None
+        while len(self.caption_keys) > MAX_TRACKED_CAPTION_KEYS:
+            self.caption_keys.popitem(last=False)
+        return True
 
 
 def _now_ms() -> int:
@@ -125,6 +139,7 @@ def _ack_for(state: _StreamState, frame: LandmarkFrameMessage, received_at_ms: i
         # A new stream on this connection restarts ordering.
         state.stream_id = frame.stream_id
         state.last_sequence = None
+        state.caption_keys.clear()
 
     status: AckStatus
     if state.last_sequence is None:
@@ -291,7 +306,12 @@ async def landmark_stream(websocket: WebSocket) -> None:
                 except Exception:
                     logger.exception("Caption generation failed")
                     caption = None
-                if caption is not None:
+                if (
+                    caption is not None
+                    and state.mark_caption_emitted(
+                        outcome.event.stream_id, outcome.event.window_id
+                    )
+                ):
                     await websocket.send_json(caption.model_dump())
     except WebSocketDisconnect:
         return

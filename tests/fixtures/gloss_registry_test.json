@@ -87,6 +87,52 @@
       "review_status": "unreviewed",
       "vocabulary_version": "0.0.1-test",
       "source_reference": "synthetic fixture"
+    },
+    {
+      "gloss_id": "SYNTH_PHRASE_FIRST",
+      "display_name": "Synthetic phrase first token",
+      "thai_caption": "[ทดสอบ] แรก",
+      "english_caption": "[TEST] first",
+      "mapping_status": "approved",
+      "review_status": "approved",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
+    },
+    {
+      "gloss_id": "SYNTH_PHRASE_SECOND",
+      "display_name": "Synthetic phrase second token",
+      "thai_caption": "[ทดสอบ] สอง",
+      "english_caption": "[TEST] second",
+      "mapping_status": "approved",
+      "review_status": "approved",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
+    }
+  ],
+  "phrase_mappings": [
+    {
+      "phrase_id": "SYNTH_PHRASE_APPROVED",
+      "gloss_sequence": ["SYNTH_PHRASE_FIRST", "SYNTH_PHRASE_SECOND"],
+      "display_name": "Synthetic approved phrase",
+      "thai_caption": "[ทดสอบ] วลีรวม",
+      "english_caption": "[TEST] combined phrase",
+      "usage_note": "Synthetic phrase note for tests only.",
+      "mapping_status": "approved",
+      "review_status": "approved",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture",
+      "reviewer": { "name": "Test Reviewer", "role": "test", "reviewed_at": "2026-01-01" }
+    },
+    {
+      "phrase_id": "SYNTH_PHRASE_DRAFT",
+      "gloss_sequence": ["SYNTH_GREETING", "SYNTH_PHRASE_FIRST"],
+      "display_name": "Synthetic draft phrase",
+      "thai_caption": "[ทดสอบ] วลีร่าง",
+      "english_caption": "[TEST] draft phrase",
+      "mapping_status": "draft",
+      "review_status": "unreviewed",
+      "vocabulary_version": "0.0.1-test",
+      "source_reference": "synthetic fixture"
     }
   ]
 }

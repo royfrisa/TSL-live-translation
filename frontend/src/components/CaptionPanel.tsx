@@ -12,10 +12,13 @@ interface CaptionPanelProps {
    * be mistaken for real recognition.
    */
   demoMode?: boolean;
+  /** Developer/debug view: include gloss identifiers in the history list. */
+  showGlossIds?: boolean;
 }
 
 const STATUS_TEXT: Record<CaptionEntry["status"], string> = {
   caption_ready: "Reviewed caption",
+  partial_translation: "Partial translation",
   unknown_gloss: "Sign not in vocabulary",
   translation_unavailable: "Translation unavailable",
   review_required: "Awaiting review",
@@ -23,6 +26,8 @@ const STATUS_TEXT: Record<CaptionEntry["status"], string> = {
 
 const STATUS_EXPLANATION: Record<CaptionEntry["status"], string> = {
   caption_ready: "The displayed text comes from the reviewed gloss registry.",
+  partial_translation:
+    "Only some signs in this sequence have reviewed captions. This is not a complete translation.",
   unknown_gloss: "This sign is not in the reviewed vocabulary yet, so no caption is shown.",
   translation_unavailable: "No reviewed translation is available for this sign.",
   review_required: "The translation for this sign is awaiting linguistic review.",
@@ -32,6 +37,8 @@ const PLACEHOLDER =
   "Sign recognition is not configured yet. Captions will appear here once a validated model is connected.";
 const WAITING_THAI = "Waiting for a reviewed Thai caption…";
 const WAITING_ENGLISH = "Waiting for a reviewed English caption…";
+const PARTIAL_MISSING_THAI = "No reviewed Thai caption in this partial result.";
+const PARTIAL_MISSING_ENGLISH = "No reviewed English caption in this partial result.";
 
 function formatTime(timestamp: number): string {
   return new Date(timestamp).toLocaleTimeString([], {
@@ -46,12 +53,24 @@ export default function CaptionPanel({
   history = [],
   onClearHistory,
   demoMode = false,
+  showGlossIds = false,
 }: CaptionPanelProps) {
   const visibleHistory = demoMode ? history : history.filter((entry) => !entry.isMock);
   const latest = visibleHistory[0] ?? null;
-  const isReady = latest?.status === "caption_ready";
-  const thai = isReady ? latest.thai : null;
-  const english = isReady ? latest.english : null;
+  const isPartial = latest?.status === "partial_translation";
+  const carriesText = latest?.status === "caption_ready" || isPartial;
+  const thai = carriesText ? latest.thai : null;
+  const english = carriesText ? latest.english : null;
+  const thaiPlaceholder = latest
+    ? isPartial
+      ? PARTIAL_MISSING_THAI
+      : WAITING_THAI
+    : PLACEHOLDER;
+  const englishPlaceholder = latest
+    ? isPartial
+      ? PARTIAL_MISSING_ENGLISH
+      : WAITING_ENGLISH
+    : PLACEHOLDER;
 
   return (
     <section className="panel caption-panel" aria-labelledby="caption-panel-heading">
@@ -78,7 +97,7 @@ export default function CaptionPanel({
               {thai}
             </p>
           ) : (
-            <p className="caption-placeholder">{latest ? WAITING_THAI : PLACEHOLDER}</p>
+            <p className="caption-placeholder">{thaiPlaceholder}</p>
           )}
         </div>
       </section>
@@ -93,7 +112,7 @@ export default function CaptionPanel({
               {english}
             </p>
           ) : (
-            <p className="caption-placeholder">{latest ? WAITING_ENGLISH : PLACEHOLDER}</p>
+            <p className="caption-placeholder">{englishPlaceholder}</p>
           )}
         </div>
       </section>
@@ -123,7 +142,13 @@ export default function CaptionPanel({
                   <time dateTime={new Date(entry.receivedAt).toISOString()}>
                     {formatTime(entry.receivedAt)}
                   </time>
-                  <span>{entry.glossId ?? "unknown gloss"}</span>
+                  {showGlossIds && (
+                    <span>
+                      {entry.glossSequence.length > 0
+                        ? entry.glossSequence.join(" · ")
+                        : (entry.glossId ?? "unknown gloss")}
+                    </span>
+                  )}
                   <span>{STATUS_TEXT[entry.status]}</span>
                   {entry.isMock && <span className="mock-badge">MOCK</span>}
                   {entry.repeatCount > 1 && <span>×{entry.repeatCount}</span>}

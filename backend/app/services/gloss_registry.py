@@ -16,6 +16,7 @@ from app.schemas.gloss import (
     GlossEntry,
     GlossRegistryDocument,
     GlossRegistryMetadata,
+    PhraseMappingEntry,
 )
 
 REGISTRY_SCHEMA_VERSION = "1.0"
@@ -45,10 +46,12 @@ class GlossRegistry:
         vocabulary_version: str,
         *,
         notice: str | None = None,
+        phrase_mappings: Mapping[tuple[str, ...], PhraseMappingEntry] | None = None,
     ) -> None:
         self._entries = dict(entries)
         self._vocabulary_version = vocabulary_version
         self._notice = notice
+        self._phrase_mappings = dict(phrase_mappings or {})
 
     @property
     def vocabulary_version(self) -> str:
@@ -63,6 +66,10 @@ class GlossRegistry:
         return len(self._entries)
 
     @property
+    def phrase_mapping_count(self) -> int:
+        return len(self._phrase_mappings)
+
+    @property
     def approved_entry_count(self) -> int:
         return sum(
             1
@@ -73,8 +80,16 @@ class GlossRegistry:
     def get(self, gloss_id: str) -> GlossEntry | None:
         return self._entries.get(gloss_id)
 
+    def get_phrase(self, gloss_sequence: Iterable[str]) -> PhraseMappingEntry | None:
+        """Exact ordered gloss-sequence lookup (phrase-level mapping)."""
+
+        return self._phrase_mappings.get(tuple(gloss_sequence))
+
     def all_entries(self) -> tuple[GlossEntry, ...]:
         return tuple(self._entries.values())
+
+    def all_phrase_mappings(self) -> tuple[PhraseMappingEntry, ...]:
+        return tuple(self._phrase_mappings.values())
 
     @classmethod
     def from_document(
@@ -106,7 +121,30 @@ class GlossRegistry:
                 )
             entries[entry.gloss_id] = entry
 
-        return cls(entries, document.vocabulary_version, notice=document.notice)
+        phrase_mappings: dict[tuple[str, ...], PhraseMappingEntry] = {}
+        seen_phrase_ids: set[str] = set()
+        for phrase in document.phrase_mappings:
+            if phrase.phrase_id in seen_phrase_ids:
+                raise GlossRegistryError(f"duplicate phrase_id: {phrase.phrase_id}")
+            seen_phrase_ids.add(phrase.phrase_id)
+            key = tuple(phrase.gloss_sequence)
+            if key in phrase_mappings:
+                raise GlossRegistryError(
+                    f"duplicate phrase gloss_sequence: {' '.join(key)}"
+                )
+            if phrase.vocabulary_version != document.vocabulary_version:
+                raise GlossRegistryError(
+                    f"phrase mapping {phrase.phrase_id} has vocabulary_version "
+                    f"{phrase.vocabulary_version!r}, expected {document.vocabulary_version!r}"
+                )
+            phrase_mappings[key] = phrase
+
+        return cls(
+            entries,
+            document.vocabulary_version,
+            notice=document.notice,
+            phrase_mappings=phrase_mappings,
+        )
 
     @classmethod
     def load(
@@ -155,4 +193,8 @@ class GlossRegistry:
         if metadata.entry_count != len(document.entries):
             raise GlossRegistryError(
                 "registry metadata entry_count does not match the registry"
+            )
+        if metadata.phrase_mapping_count != len(document.phrase_mappings):
+            raise GlossRegistryError(
+                "registry metadata phrase_mapping_count does not match the registry"
             )

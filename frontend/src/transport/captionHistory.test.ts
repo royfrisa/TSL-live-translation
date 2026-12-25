@@ -38,16 +38,63 @@ describe("addCaptionToHistory", () => {
     expect(history).toHaveLength(1);
     expect(history[0]).toMatchObject({
       glossId: "SYNTH_GREETING",
+      glossSequence: ["SYNTH_GREETING"],
       thai: "[ทดสอบ] ทักทาย",
       english: "[TEST] greeting",
       status: "caption_ready",
       vocabularyVersion: "0.0.1-test",
       modelVersion: "mock-0",
       confidence: 0.5,
+      predictionTimestampMs: 1000,
+      sequenceStart: null,
+      sequenceEnd: null,
       receivedAt: 1000,
       isMock: false,
       repeatCount: 1,
     });
+  });
+
+  it("preserves prediction traceability and sequence metadata", () => {
+    const history = addCaptionToHistory(
+      [],
+      message({
+        gloss_id: null,
+        gloss_sequence: ["G01", "G02"],
+        caption_status: "partial_translation",
+        thai_caption: "[ทดสอบ] แรก",
+        english_caption: null,
+        prediction_timestamp_ms: 1766300000000,
+        sequence_start: 10,
+        sequence_end: 25,
+      }),
+      options(1000),
+    );
+
+    expect(history[0]).toMatchObject({
+      glossId: null,
+      glossSequence: ["G01", "G02"],
+      status: "partial_translation",
+      predictionTimestampMs: 1766300000000,
+      sequenceStart: 10,
+      sequenceEnd: 25,
+      vocabularyVersion: "0.0.1-test",
+      modelVersion: "mock-0",
+    });
+  });
+
+  it("does not suppress across different gloss sequences", () => {
+    let history = addCaptionToHistory(
+      [],
+      message({ gloss_id: "A", gloss_sequence: ["A"] }),
+      options(1000),
+    );
+    history = addCaptionToHistory(
+      history,
+      message({ gloss_id: "A", gloss_sequence: ["A", "B"] }),
+      options(1100),
+    );
+
+    expect(history).toHaveLength(2);
   });
 
   it("keeps the newest entry first", () => {

@@ -15,7 +15,9 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 from app.schemas.landmark_stream import LandmarkFrameMessage
+from app.schemas.prediction import SignPredictionEvent
 from app.services.caption_service import CaptionService
+from app.services.inference_service import InferenceOutcome, InferenceService
 
 WS_URL = "/ws/landmarks"
 ORIGIN = "http://localhost:5173"
@@ -169,11 +171,13 @@ def test_caption_status_endpoint(tmp_path: Path) -> None:
         "vocabulary_version": "0.0.1-test",
         "entry_count": 3,
         "approved_entry_count": 3,
+        "phrase_mapping_count": 0,
         "detail": None,
     }
     assert default["registry_loaded"] is True
     assert default["vocabulary_version"] == "0.0.0"
     assert default["entry_count"] == 0
+    assert default["phrase_mapping_count"] == 0
 
 
 def test_missing_registry_is_reported_not_fatal(tmp_path: Path) -> None:
@@ -184,3 +188,46 @@ def test_missing_registry_is_reported_not_fatal(tmp_path: Path) -> None:
     assert status["registry_loaded"] is False
     assert status["detail"] == "registry_load_failed"
     assert health.status_code == 200
+
+
+def test_duplicate_prediction_never_emits_a_duplicate_caption(
+    frame_factory: FrameFactory, tmp_path: Path, monkeypatch
+) -> None:
+    registry_path = write_mock_registry(tmp_path / "gloss_registry.json")
+    repeated = SignPredictionEvent.model_validate(
+        {
+            "stream_id": "stream-demo-0001",
+            "window_id": 0,
+            "sequence_start": 0,
+            "sequence_end": 1,
+            "status": "recognized",
+            "gloss_id": "MOCK_GREETING",
+            "model_version": "mock-0",
+            "is_mock": True,
+        }
+    )
+
+    async def repeated_prediction(self, frame, *, connection_id):
+        # Only frames 1 and 3 yield the identical prediction/window id.
+        if frame.sequence in (1, 3):
+            return InferenceOutcome(repeated, "ok")
+        return InferenceOutcome(None, "window_not_ready")
+
+    monkeypatch.setattr(InferenceService, "process_frame", repeated_prediction)
+
+    with make_client(**mock_inference_settings(registry_path)) as client:
+        with connect(client) as websocket:
+            for sequence in range(5):
+                websocket.send_json(frame_factory(sequence=sequence).model_dump())
+                ack = websocket.receive_json()
+                assert ack["type"] == "frame_ack"
+                if sequence in (1, 3):
+                    assert websocket.receive_json()["type"] == "sign_prediction"
+                if sequence == 1:
+                    caption = websocket.receive_json()
+                    assert caption["type"] == "caption_update"
+                    assert caption["window_id"] == 0
+            # If the repeated prediction had emitted a second caption, this read
+            # would have returned it instead of the next acknowledgement.
+            websocket.send_json(frame_factory(sequence=5).model_dump())
+            assert websocket.receive_json()["type"] == "frame_ack"
