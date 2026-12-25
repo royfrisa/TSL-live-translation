@@ -1,8 +1,12 @@
 """Bilingual caption event schema.
 
 A ``caption_update`` is derived from one ``sign_prediction`` event and carries
-only reviewed registry text. It is never a sentence translation and never
-replaces the prediction or the frame acknowledgement.
+only reviewed, fully published registry text. It is never a sentence
+translation and never replaces the prediction or the frame acknowledgement.
+Sequence-level production captions require an exact published phrase mapping
+with approved segmentation evidence and an explicit default-off policy;
+``partial_translation`` remains valid in the wire contract for backward
+compatibility but is not emitted from per-gloss concatenation.
 """
 
 from __future__ import annotations
@@ -25,9 +29,11 @@ CaptionStatus = Literal[
 class CaptionUpdate(StrictModel):
     """Server -> client: reviewed bilingual display mapping for a prediction.
 
-    ``caption_ready`` is a complete mapping for all glosses; ``partial_translation``
-    explicitly carries only the reviewed subset and must never be presented as a
-    complete translation. All other statuses carry no caption text.
+    ``caption_ready`` is a complete mapping for a single published gloss or an
+    exact published phrase mapping with approved evidence and explicitly enabled
+    sequence policy. ``partial_translation`` is retained in the wire schema for
+    backward compatibility only (legacy events) and must never be presented as
+    a complete translation. All other statuses carry no caption text.
     """
 
     schema_version: Literal["1.0"] = "1.0"

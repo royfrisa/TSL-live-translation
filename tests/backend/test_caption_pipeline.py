@@ -153,9 +153,45 @@ def test_gloss_processor_marks_non_recognition(processor: GlossProcessor) -> Non
     assert sequence.glosses == ()
 
 
-def test_phrase_level_mapping_is_resolved_before_individual_glosses(
+def test_phrase_level_mapping_is_gated_by_explicit_sequence_policy(
     service: CaptionService,
 ) -> None:
+    update = service.caption_for_sequence(
+        ["SYNTH_PHRASE_FIRST", "SYNTH_PHRASE_SECOND"],
+        stream_id="stream-demo-0001",
+        window_id=7,
+        sequence_start=100,
+        sequence_end=131,
+        prediction_timestamp_ms=1766300000000,
+        model_version="mock-0",
+        confidence=0.6,
+        latency_ms=12.0,
+        is_mock=True,
+    )
+
+    assert update is not None
+    assert update.caption_status == "review_required"
+    assert update.thai_caption is None
+    assert update.english_caption is None
+    assert update.usage_note is None
+    assert update.gloss_id is None
+    assert update.gloss_sequence == ["SYNTH_PHRASE_FIRST", "SYNTH_PHRASE_SECOND"]
+    assert update.vocabulary_version == "0.0.1-test"
+    assert update.model_version == "mock-0"
+    assert update.confidence == 0.6
+    assert update.prediction_timestamp_ms == 1766300000000
+    assert update.sequence_start == 100
+    assert update.sequence_end == 131
+    assert update.is_mock is True
+
+
+def test_enabled_sequence_policy_emits_published_phrase_with_traceability(
+    test_registry_path: Path,
+) -> None:
+    service = CaptionService(
+        GlossRegistry.load(test_registry_path),
+        enable_sequence_captions=True,
+    )
     update = service.caption_for_sequence(
         ["SYNTH_PHRASE_FIRST", "SYNTH_PHRASE_SECOND"],
         stream_id="stream-demo-0001",
@@ -174,14 +210,8 @@ def test_phrase_level_mapping_is_resolved_before_individual_glosses(
     assert update.thai_caption == "[ทดสอบ] วลีรวม"
     assert update.english_caption == "[TEST] combined phrase"
     assert update.usage_note == "Synthetic phrase note for tests only."
-    assert update.gloss_id is None
     assert update.gloss_sequence == ["SYNTH_PHRASE_FIRST", "SYNTH_PHRASE_SECOND"]
     assert update.vocabulary_version == "0.0.1-test"
-    assert update.model_version == "mock-0"
-    assert update.confidence == 0.6
-    assert update.prediction_timestamp_ms == 1766300000000
-    assert update.sequence_start == 100
-    assert update.sequence_end == 131
     assert update.is_mock is True
 
 
@@ -201,7 +231,7 @@ def test_unreviewed_phrase_mapping_does_not_fall_back_to_individual_glosses(
     assert update.gloss_sequence == ["SYNTH_GREETING", "SYNTH_PHRASE_FIRST"]
 
 
-def test_per_gloss_sequence_preserves_order_and_reports_partial(
+def test_per_gloss_sequence_never_concatenates_and_preserves_order(
     service: CaptionService,
 ) -> None:
     partial = service.caption_for_sequence(
@@ -216,14 +246,15 @@ def test_per_gloss_sequence_preserves_order_and_reports_partial(
     )
 
     assert partial is not None
-    assert partial.caption_status == "partial_translation"
-    assert partial.thai_caption == "[ทดสอบ] ทักทาย"
-    assert partial.english_caption == "[TEST] greeting"
+    assert partial.caption_status == "unknown_gloss"
+    assert partial.thai_caption is None
+    assert partial.english_caption is None
     assert partial.gloss_sequence == ["SYNTH_GREETING", "NOT_IN_REGISTRY"]
     assert ordered is not None
-    assert ordered.caption_status == "caption_ready"
-    assert ordered.thai_caption == "[ทดสอบ] สอง · [ทดสอบ] แรก"
-    assert ordered.english_caption == "[TEST] second · [TEST] first"
+    assert ordered.caption_status == "review_required"
+    assert ordered.thai_caption is None
+    assert ordered.english_caption is None
+    assert ordered.gloss_sequence == ["SYNTH_PHRASE_SECOND", "SYNTH_PHRASE_FIRST"]
 
 
 def test_duplicate_gloss_sequence_is_preserved_not_silently_deduplicated(
@@ -236,9 +267,10 @@ def test_duplicate_gloss_sequence_is_preserved_not_silently_deduplicated(
     )
 
     assert update is not None
-    assert update.caption_status == "caption_ready"
+    assert update.caption_status == "review_required"
     assert update.gloss_sequence == ["SYNTH_GREETING", "SYNTH_GREETING"]
-    assert update.english_caption == "[TEST] greeting · [TEST] greeting"
+    assert update.thai_caption is None
+    assert update.english_caption is None
 
 
 def test_empty_and_malformed_sequences_emit_no_caption(
@@ -318,8 +350,9 @@ def test_unsupported_phrase_translation_never_returns_text(
                 "display_name": "Synthetic incomplete phrase",
                 "thai_caption": None,
                 "english_caption": "[TEST] only English",
-                "mapping_status": "approved",
-                "review_status": "approved",
+                "mapping_status": "pending_review",
+                "review_status": "in_review",
+                "workflow_status": "translation_review",
                 "vocabulary_version": "0.0.1-test",
                 "source_reference": "synthetic fixture",
             }
@@ -346,12 +379,33 @@ def test_mapping_version_changes_are_traceable(tmp_path: Path) -> None:
                 {
                     "gloss_id": "G01",
                     "display_name": "Synthetic",
+                    "definition": "Synthetic definition for tests only.",
                     "thai_caption": thai,
                     "english_caption": "[TEST]",
                     "mapping_status": "approved",
                     "review_status": "approved",
+                    "workflow_status": "published",
                     "vocabulary_version": version,
                     "source_reference": "synthetic fixture",
+                    "linguistic_review": {
+                        "reviewer_id": "SYNTH_TSL_REVIEWER",
+                        "role": "tsl_reviewer",
+                        "qualification": "Synthetic qualification",
+                        "reviewed_at": "2026-01-01",
+                        "decision": "approved",
+                    },
+                    "translation_review": {
+                        "reviewer_id": "SYNTH_TRANSLATION_REVIEWER",
+                        "role": "translation_reviewer",
+                        "qualification": "Synthetic qualification",
+                        "reviewed_at": "2026-01-01",
+                        "decision": "approved",
+                    },
+                    "approval": {
+                        "approver_id": "SYNTH_APPROVER",
+                        "role": "approver",
+                        "approved_at": "2026-01-01",
+                    },
                 }
             ],
         }

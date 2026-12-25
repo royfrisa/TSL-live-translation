@@ -31,12 +31,33 @@ def write_mock_registry(path: Path) -> Path:
         {
             "gloss_id": gloss,
             "display_name": f"Synthetic {gloss}",
+            "definition": "Synthetic definition for WebSocket tests only.",
             "thai_caption": f"[ทดสอบ] {gloss}",
             "english_caption": f"[TEST] {gloss}",
             "mapping_status": "approved",
             "review_status": "approved",
+            "workflow_status": "published",
             "vocabulary_version": "0.0.1-test",
             "source_reference": "synthetic fixture",
+            "linguistic_review": {
+                "reviewer_id": "SYNTH_TSL_REVIEWER",
+                "role": "tsl_reviewer",
+                "qualification": "Synthetic qualification",
+                "reviewed_at": "2026-01-01",
+                "decision": "approved",
+            },
+            "translation_review": {
+                "reviewer_id": "SYNTH_TRANSLATION_REVIEWER",
+                "role": "translation_reviewer",
+                "qualification": "Synthetic qualification",
+                "reviewed_at": "2026-01-01",
+                "decision": "approved",
+            },
+            "approval": {
+                "approver_id": "SYNTH_APPROVER",
+                "role": "approver",
+                "approved_at": "2026-01-01",
+            },
         }
         for gloss in MOCK_GLOSSES
     ]

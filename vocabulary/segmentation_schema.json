@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tsl-live-translation.local/vocabulary/segmentation.schema.json",
+  "title": "TSL segmentation annotation set",
+  "description": "Documentation schema for versioned segmentation annotations. Runtime validation uses Pydantic (backend/app/schemas/segmentation.py) plus semantic checks in backend/app/services/segmentation_validation.py; a backend test compares field names. Raw video, audio, landmarks, face data and direct identifiers are outside this schema.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "annotation_set_id",
+    "sequence_id",
+    "signer_id",
+    "annotator_id",
+    "annotator_role",
+    "created_at",
+    "review_status",
+    "segments"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "annotation_set_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "sequence_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "signer_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "annotator_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "annotator_role": { "enum": ["annotator", "tsl_reviewer"] },
+    "created_at": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "sequence_start_ms": { "type": ["integer", "null"], "minimum": 0 },
+    "sequence_end_ms": { "type": ["integer", "null"], "minimum": 0 },
+    "sequence_start_frame": { "type": ["integer", "null"], "minimum": 0 },
+    "sequence_end_frame": { "type": ["integer", "null"], "minimum": 0 },
+    "review_status": {
+      "enum": ["unreviewed", "in_review", "approved", "rejected", "needs_revision"]
+    },
+    "reviewer_id": { "type": ["string", "null"], "minLength": 1, "maxLength": 64 },
+    "reviewer_role": { "enum": ["tsl_reviewer", "approver", null] },
+    "reviewed_at": { "type": ["string", "null"], "maxLength": 32 },
+    "review_notes": { "type": ["string", "null"], "maxLength": 2000 },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": { "$ref": "#/$defs/segment" }
+    }
+  },
+  "$defs": {
+    "boundary_uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "boolean", "default": false },
+        "end": { "type": "boolean", "default": false },
+        "note": { "type": ["string", "null"], "maxLength": 500 }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "required": [
+        "segment_id",
+        "unknown_gloss",
+        "start_ms",
+        "end_ms",
+        "start_frame",
+        "end_frame"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "segment_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "gloss_id": { "type": ["string", "null"], "minLength": 1, "maxLength": 64 },
+        "unknown_gloss": { "type": "boolean", "default": false },
+        "start_ms": { "type": "integer", "minimum": 0 },
+        "end_ms": { "type": "integer", "minimum": 0 },
+        "start_frame": { "type": "integer", "minimum": 0 },
+        "end_frame": { "type": "integer", "minimum": 0 },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "boundary_uncertainty": {
+          "$ref": "#/$defs/boundary_uncertainty"
+        },
+        "overlap_group": { "type": ["string", "null"], "minLength": 1, "maxLength": 64 },
+        "note": { "type": ["string", "null"], "maxLength": 1000 }
+      }
+    }
+  }
+}

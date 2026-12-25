@@ -1,10 +1,15 @@
 """Caption formatting stage of the caption pipeline.
 
 Builds the standardized ``caption_update`` event from a validated gloss
-sequence and a resolution. Complete and partial results are distinguished;
-unavailable, unknown and review-required results never carry caption text.
-Prediction metadata is copied, never regenerated, so every caption remains
-traceable to the prediction that produced it.
+sequence and a resolution. Complete results are emitted as ``caption_ready``;
+multi-gloss text is only emitted for a single complete exact phrase mapping
+(defense in depth; the resolver additionally enforces the default-off sequence
+gate). ``partial_translation`` remains part of the wire contract for backward
+compatibility but the production resolver/formatter never emits per-gloss
+concatenation or partial subsets as sequence captions. Unavailable, unknown and
+review-required results never carry caption text. Prediction metadata is
+copied, never regenerated, so every caption remains traceable to the
+prediction that produced it.
 """
 
 from __future__ import annotations
@@ -41,14 +46,27 @@ class CaptionFormatter:
         if status is None:
             return None
 
-        carries_text = status in ("caption_ready", "partial_translation")
+        # Legacy status retained for wire compatibility only: never derive a
+        # partial sequence caption from individual gloss subsets.
+        if status == "partial_translation":
+            status = "review_required"
+
+        # Defense in depth: multi-gloss production text requires one exact,
+        # complete phrase mapping rather than concatenated gloss captions.
+        if status == "caption_ready" and len(sequence.glosses) > 1:
+            parts = resolution.parts
+            phrase_mapping = (
+                len(parts) == 1
+                and parts[0].status == "complete"
+                and bool(parts[0].mapping_id)
+                and (parts[0].mapping_id or "").startswith("phrase:")
+            )
+            if not phrase_mapping:
+                status = "review_required"
+
+        carries_text = status == "caption_ready"
         thai = resolution.thai_caption if carries_text else None
         english = resolution.english_caption if carries_text else None
-
-        # A partial resolution must have at least one language to display;
-        # otherwise it is not a partial caption.
-        if status == "partial_translation" and not thai and not english:
-            status = "translation_unavailable"
 
         usage_note = (
             USAGE_NOTE_JOINER.join(resolution.usage_notes)

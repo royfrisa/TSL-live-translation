@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tsl-live-translation.local/vocabulary/gloss_registry.schema.json",
   "title": "TSL gloss registry document",
-  "description": "Documentation schema. The backend validates with Pydantic (backend/app/schemas/gloss.py); keep both in sync (a backend test compares field names).",
+  "description": "Documentation schema. The backend validates with Pydantic (backend/app/schemas/gloss.py); keep both in sync (a backend test compares field names). Schema validation never grants production approval: published entries need recorded linguistic, translation and approver reviews.",
   "type": "object",
   "required": ["schema_version", "vocabulary_version", "entries"],
   "additionalProperties": false,
@@ -23,14 +23,56 @@
         "reviewed_at": { "type": ["string", "null"] }
       }
     },
+    "governance_review": {
+      "type": "object",
+      "required": ["reviewer_id", "role", "qualification", "reviewed_at", "decision"],
+      "additionalProperties": false,
+      "properties": {
+        "reviewer_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "enum": ["tsl_reviewer", "translation_reviewer"] },
+        "qualification": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "reviewed_at": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "decision": { "enum": ["approved", "changes_requested", "rejected"] },
+        "notes": { "type": ["string", "null"], "maxLength": 2000 }
+      }
+    },
+    "governance_approval": {
+      "type": "object",
+      "required": ["approver_id", "role", "approved_at"],
+      "additionalProperties": false,
+      "properties": {
+        "approver_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "const": "approver" },
+        "approved_at": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "notes": { "type": ["string", "null"], "maxLength": 2000 }
+      }
+    },
+    "segmentation_evidence": {
+      "type": "object",
+      "required": [
+        "annotation_set_id",
+        "annotation_schema_version",
+        "review_status",
+        "reviewer_id",
+        "reviewed_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "annotation_set_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "annotation_schema_version": { "const": "1.0" },
+        "review_status": { "const": "approved" },
+        "reviewer_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reviewed_at": { "type": "string", "minLength": 1, "maxLength": 32 }
+      }
+    },
     "alternative": {
       "type": "object",
       "required": ["thai_caption", "english_caption"],
       "additionalProperties": false,
       "properties": {
-        "thai_caption": { "type": "string" },
-        "english_caption": { "type": "string" },
-        "context": { "type": ["string", "null"] }
+        "thai_caption": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "english_caption": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "context": { "type": ["string", "null"], "maxLength": 500 }
       }
     },
     "entry": {
@@ -40,12 +82,14 @@
         "display_name",
         "mapping_status",
         "review_status",
-        "vocabulary_version"
+        "vocabulary_version",
+        "source_reference"
       ],
       "additionalProperties": false,
       "properties": {
         "gloss_id": { "type": "string", "minLength": 1, "maxLength": 64 },
         "display_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "definition": { "type": ["string", "null"], "maxLength": 2000 },
         "thai_caption": { "type": ["string", "null"] },
         "english_caption": { "type": ["string", "null"] },
         "usage_note": { "type": ["string", "null"] },
@@ -55,9 +99,32 @@
         "review_status": {
           "enum": ["unreviewed", "in_review", "approved", "rejected"]
         },
+        "workflow_status": {
+          "enum": [
+            "proposed",
+            "linguistic_review",
+            "translation_review",
+            "approved",
+            "published",
+            "rejected",
+            "needs_revision",
+            "deprecated",
+            "withdrawn"
+          ]
+        },
         "vocabulary_version": { "type": "string", "minLength": 1, "maxLength": 32 },
-        "source_reference": { "type": ["string", "null"] },
+        "source_reference": { "type": ["string", "null"], "maxLength": 512 },
         "reviewer": { "$ref": "#/$defs/reviewer" },
+        "linguistic_review": {
+          "oneOf": [{ "$ref": "#/$defs/governance_review" }, { "type": "null" }]
+        },
+        "translation_review": {
+          "oneOf": [{ "$ref": "#/$defs/governance_review" }, { "type": "null" }]
+        },
+        "approval": {
+          "oneOf": [{ "$ref": "#/$defs/governance_approval" }, { "type": "null" }]
+        },
+        "status_reason": { "type": ["string", "null"], "maxLength": 2000 },
         "alternatives": {
           "type": "array",
           "items": { "$ref": "#/$defs/alternative" }
@@ -72,7 +139,8 @@
         "display_name",
         "mapping_status",
         "review_status",
-        "vocabulary_version"
+        "vocabulary_version",
+        "source_reference"
       ],
       "additionalProperties": false,
       "properties": {
@@ -84,6 +152,7 @@
           "items": { "type": "string", "minLength": 1, "maxLength": 64 }
         },
         "display_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "definition": { "type": ["string", "null"], "maxLength": 2000 },
         "thai_caption": { "type": ["string", "null"] },
         "english_caption": { "type": ["string", "null"] },
         "usage_note": { "type": ["string", "null"] },
@@ -93,12 +162,38 @@
         "review_status": {
           "enum": ["unreviewed", "in_review", "approved", "rejected"]
         },
+        "workflow_status": {
+          "enum": [
+            "proposed",
+            "linguistic_review",
+            "translation_review",
+            "approved",
+            "published",
+            "rejected",
+            "needs_revision",
+            "deprecated",
+            "withdrawn"
+          ]
+        },
         "vocabulary_version": { "type": "string", "minLength": 1, "maxLength": 32 },
-        "source_reference": { "type": ["string", "null"] },
+        "source_reference": { "type": ["string", "null"], "maxLength": 512 },
         "reviewer": { "$ref": "#/$defs/reviewer" },
+        "linguistic_review": {
+          "oneOf": [{ "$ref": "#/$defs/governance_review" }, { "type": "null" }]
+        },
+        "translation_review": {
+          "oneOf": [{ "$ref": "#/$defs/governance_review" }, { "type": "null" }]
+        },
+        "approval": {
+          "oneOf": [{ "$ref": "#/$defs/governance_approval" }, { "type": "null" }]
+        },
+        "status_reason": { "type": ["string", "null"], "maxLength": 2000 },
         "alternatives": {
           "type": "array",
           "items": { "$ref": "#/$defs/alternative" }
+        },
+        "segmentation_evidence": {
+          "oneOf": [{ "$ref": "#/$defs/segmentation_evidence" }, { "type": "null" }]
         }
       }
     }

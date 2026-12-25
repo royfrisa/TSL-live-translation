@@ -29,11 +29,15 @@ class CaptionService:
         processor: GlossProcessor | None = None,
         resolver: TranslationResolver | None = None,
         formatter: CaptionFormatter | None = None,
+        enable_sequence_captions: bool = False,
     ) -> None:
         self._registry = registry
         self._detail = detail
         self._processor = processor or GlossProcessor()
-        self._resolver = resolver or TranslationResolver(registry)
+        self._resolver = resolver or TranslationResolver(
+            registry,
+            enable_sequence_captions=enable_sequence_captions,
+        )
         self._formatter = formatter or CaptionFormatter()
 
     @property

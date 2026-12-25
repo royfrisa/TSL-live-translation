@@ -158,9 +158,10 @@ export type CaptionStatus =
 
 /**
  * Server -> client: reviewed bilingual display mapping derived from one
- * prediction. `caption_ready` is complete; `partial_translation` carries only
- * reviewed text for some glosses and is never a complete translation. Other
- * statuses carry no caption text.
+ * prediction. `caption_ready` is complete; `partial_translation` is retained
+ * for backward compatibility with legacy events (the Step 10 resolver no
+ * longer emits per-gloss concatenation) and is never a complete translation.
+ * Other statuses carry no caption text.
  */
 export interface CaptionUpdateMessage {
   schema_version: typeof STREAM_SCHEMA_VERSION;
