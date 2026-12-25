@@ -293,6 +293,39 @@ describe("messaging and backpressure", () => {
     expect(messages[0]).toMatchObject({ type: "sign_prediction", is_mock: true });
   });
 
+  it("dispatches validated caption events including partial translations", () => {
+    const { client, messages } = makeClient();
+    client.connect();
+    lastSocket().open();
+
+    lastSocket().receive({
+      schema_version: "1.0",
+      type: "caption_update",
+      stream_id: "stream-demo-0001",
+      window_id: 0,
+      gloss_id: null,
+      gloss_sequence: ["SYNTH_GREETING", "UNKNOWN"],
+      thai_caption: "[ทดสอบ] ทักทาย",
+      english_caption: null,
+      caption_status: "partial_translation",
+      vocabulary_version: "0.0.1-test",
+      model_version: "mock-0",
+      confidence: 0.5,
+      prediction_timestamp_ms: 1000,
+      sequence_start: 0,
+      sequence_end: 15,
+      is_mock: false,
+      usage_note: null,
+    });
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({
+      type: "caption_update",
+      caption_status: "partial_translation",
+      gloss_sequence: ["SYNTH_GREETING", "UNKNOWN"],
+    });
+  });
+
   it("surfaces malformed server messages without dropping the connection", () => {
     const { client, messages, invalid } = makeClient();
     client.connect();
@@ -300,9 +333,25 @@ describe("messaging and backpressure", () => {
 
     lastSocket().receive("{not json");
     lastSocket().receive({ type: "frame_ack", status: "bogus" });
+    lastSocket().receive({
+      schema_version: "1.0",
+      type: "caption_update",
+      stream_id: "stream-demo-0001",
+      window_id: 0,
+      gloss_id: "SYNTH_GREETING",
+      thai_caption: null,
+      english_caption: null,
+      caption_status: "caption_ready",
+      vocabulary_version: "0.0.1-test",
+      model_version: null,
+      confidence: null,
+      prediction_timestamp_ms: null,
+      is_mock: false,
+      usage_note: null,
+    });
 
     expect(messages).toEqual([]);
-    expect(invalid).toHaveLength(2);
+    expect(invalid).toHaveLength(3);
     expect(client.getState()).toBe("connected");
   });
 });

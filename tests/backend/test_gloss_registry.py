@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from app.schemas.gloss import GlossEntry
+from app.schemas.gloss import GlossEntry, PhraseMappingEntry
 from app.services.gloss_registry import (
     GlossRegistry,
     GlossRegistryError,
@@ -49,10 +49,13 @@ def test_loads_the_synthetic_fixture(test_registry_path: Path) -> None:
     registry = GlossRegistry.load(test_registry_path)
 
     assert registry.vocabulary_version == "0.0.1-test"
-    assert registry.entry_count == 8
-    assert registry.approved_entry_count == 3  # greeting + two text-incomplete entries
+    assert registry.entry_count == 10
+    assert registry.approved_entry_count == 5  # greeting + first/second + two text-incomplete entries
+    assert registry.phrase_mapping_count == 2
     assert registry.get("SYNTH_GREETING") is not None
     assert registry.get("UNKNOWN") is None
+    assert registry.get_phrase(("SYNTH_PHRASE_FIRST", "SYNTH_PHRASE_SECOND")) is not None
+    assert registry.get_phrase(("SYNTH_PHRASE_SECOND", "SYNTH_PHRASE_FIRST")) is None
 
 
 def test_production_registry_is_empty_and_valid() -> None:
@@ -159,4 +162,75 @@ def test_schema_json_documents_the_pydantic_entry_fields() -> None:
         "vocabulary_version",
         "notice",
         "entries",
+        "phrase_mappings",
     }
+    assert set(schema["$defs"]["phrase_mapping"]["properties"]) == set(
+        PhraseMappingEntry.model_fields
+    )
+
+
+def test_duplicate_phrase_ids_and_sequences_are_rejected(tmp_path: Path) -> None:
+    phrase = {
+        "phrase_id": "P1",
+        "gloss_sequence": ["G01", "G02"],
+        "display_name": "Synthetic phrase",
+        "mapping_status": "approved",
+        "review_status": "approved",
+        "vocabulary_version": "1.0.0",
+        "thai_caption": "[ทดสอบ]",
+        "english_caption": "[TEST]",
+    }
+
+    duplicate_id = write_registry(
+        tmp_path / "registry.json",
+        {**base_document([entry("G01"), entry("G02")]), "phrase_mappings": [phrase, {**phrase, "gloss_sequence": ["G02", "G01"]}]},
+    )
+    with pytest.raises(GlossRegistryError, match="duplicate phrase_id"):
+        GlossRegistry.load(duplicate_id)
+
+    duplicate_sequence = write_registry(
+        tmp_path / "registry2.json",
+        {**base_document([entry("G01"), entry("G02")]), "phrase_mappings": [phrase, {**phrase, "phrase_id": "P2"}]},
+    )
+    with pytest.raises(GlossRegistryError, match="duplicate phrase gloss_sequence"):
+        GlossRegistry.load(duplicate_sequence)
+
+
+def test_phrase_mapping_version_must_match_registry(tmp_path: Path) -> None:
+    phrase = {
+        "phrase_id": "P1",
+        "gloss_sequence": ["G01", "G02"],
+        "display_name": "Synthetic phrase",
+        "mapping_status": "approved",
+        "review_status": "approved",
+        "vocabulary_version": "9.9.9",
+        "thai_caption": "[ทดสอบ]",
+        "english_caption": "[TEST]",
+    }
+    path = write_registry(
+        tmp_path / "registry.json",
+        {**base_document([entry("G01"), entry("G02")]), "phrase_mappings": [phrase]},
+    )
+    with pytest.raises(GlossRegistryError, match="phrase mapping P1"):
+        GlossRegistry.load(path)
+
+
+def test_metadata_phrase_mapping_count_is_checked(tmp_path: Path) -> None:
+    registry_path = write_registry(tmp_path / "gloss_registry.json", base_document([entry()]))
+    metadata_path = tmp_path / "registry_metadata.json"
+    matching = {
+        "schema_version": "1.0",
+        "vocabulary_version": "1.0.0",
+        "description": "d",
+        "review_policy": "p",
+        "provenance": "p",
+        "created_at": "2026-01-01",
+        "entry_count": 1,
+        "phrase_mapping_count": 0,
+    }
+    metadata_path.write_text(json.dumps(matching), encoding="utf-8")
+    assert GlossRegistry.load(registry_path, metadata_path=metadata_path).phrase_mapping_count == 0
+
+    metadata_path.write_text(json.dumps({**matching, "phrase_mapping_count": 2}), encoding="utf-8")
+    with pytest.raises(GlossRegistryError, match="phrase_mapping_count"):
+        GlossRegistry.load(registry_path, metadata_path=metadata_path)

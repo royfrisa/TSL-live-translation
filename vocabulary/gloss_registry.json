@@ -2,5 +2,6 @@
   "schema_version": "1.0",
   "vocabulary_version": "0.0.0",
   "notice": "No verified TSL gloss mappings are available yet. Only entries with mapping_status=approved and review_status=approved are shown as production captions. Do not add unreviewed translations; see docs/CAPTION_ENGINE.md and docs/DATASET_AUDIT.md.",
-  "entries": []
+  "entries": [],
+  "phrase_mappings": []
 }

@@ -8,12 +8,16 @@ function entry(overrides: Partial<CaptionEntry> = {}): CaptionEntry {
   return {
     id: "caption-1",
     glossId: "SYNTH_GREETING",
+    glossSequence: ["SYNTH_GREETING"],
     thai: "[ทดสอบ] ทักทาย",
     english: "[TEST] greeting",
     status: "caption_ready",
     vocabularyVersion: "0.0.1-test",
     modelVersion: "mock-0",
     confidence: 0.5,
+    predictionTimestampMs: 1000,
+    sequenceStart: null,
+    sequenceEnd: null,
     receivedAt: 1766300000000,
     isMock: false,
     repeatCount: 1,
@@ -101,10 +105,11 @@ describe("CaptionPanel", () => {
       <CaptionPanel
         modelStatus="ready"
         history={[
-          entry({ id: "2", glossId: "NEWEST" }),
-          entry({ id: "1", glossId: "OLDEST" }),
+          entry({ id: "2", glossId: "NEWEST", glossSequence: ["NEWEST"] }),
+          entry({ id: "1", glossId: "OLDEST", glossSequence: ["OLDEST"] }),
         ]}
         onClearHistory={onClear}
+        showGlossIds
       />,
     );
 
@@ -116,6 +121,66 @@ describe("CaptionPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /clear history/i }));
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides gloss identifiers from normal history unless debug display is on", () => {
+    const { rerender } = render(
+      <CaptionPanel modelStatus="ready" history={[entry({ glossId: "SYNTH_GREETING" })]} />,
+    );
+    expect(screen.queryByText("SYNTH_GREETING")).not.toBeInTheDocument();
+
+    rerender(
+      <CaptionPanel
+        modelStatus="ready"
+        history={[entry({ glossId: "SYNTH_GREETING" })]}
+        showGlossIds
+      />,
+    );
+    expect(screen.getByText("SYNTH_GREETING")).toBeInTheDocument();
+  });
+
+  it("shows a partial translation with both fields and an explicit warning", () => {
+    render(
+      <CaptionPanel
+        modelStatus="ready"
+        history={[
+          entry({
+            glossId: null,
+            glossSequence: ["SYNTH_GREETING", "UNKNOWN"],
+            status: "partial_translation",
+            thai: "[ทดสอบ] ทักทาย",
+            english: "[TEST] greeting",
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText(/partial translation/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("[ทดสอบ] ทักทาย")[0]).toHaveAttribute("lang", "th");
+    expect(screen.getAllByText("[TEST] greeting")[0]).toHaveAttribute("lang", "en");
+    expect(screen.getByText(/not a complete translation/i)).toBeInTheDocument();
+  });
+
+  it("keeps missing language fields explicit in a partial translation", () => {
+    render(
+      <CaptionPanel
+        modelStatus="ready"
+        history={[
+          entry({
+            glossId: null,
+            glossSequence: ["SYNTH_GREETING", "UNKNOWN"],
+            status: "partial_translation",
+            thai: "[ทดสอบ] ทักทาย",
+            english: null,
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText("[ทดสอบ] ทักทาย")[0]).toHaveAttribute("lang", "th");
+    expect(
+      screen.getByText(/no reviewed english caption in this partial result/i),
+    ).toBeInTheDocument();
   });
 
   it("shows the repeat count for suppressed duplicates", () => {

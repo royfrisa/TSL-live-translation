@@ -23,7 +23,7 @@ This repository is a **development scaffold, not a TSL translator**. It contains
 - A React + TypeScript + Vite frontend with a browser camera preview, backend connection status, bilingual caption panels, browser-side MediaPipe hand/pose/face landmark extraction with a canvas overlay, and a bounded WebSocket landmark transport with face-data consent.
 - A FastAPI backend with validated configuration, a typed `/api/health` endpoint, consistent JSON error envelopes, and a `/ws/landmarks` endpoint that validates versioned landmark frames, acknowledges them, and enforces origin and size limits.
 - A modular inference interface awaiting a trained, validated model: artifact loading with integrity/metadata checks, bounded per-stream temporal buffers, threaded and backpressure-limited execution, and separate prediction events (no model artifact exists yet, so no real prediction runs).
-- A bilingual caption engine backed by a versioned gloss registry. Only reviewed/approved mappings are displayed; the registry currently has no verified vocabulary.
+- A bilingual caption engine backed by a versioned gloss registry. Only reviewed/approved mappings are displayed; the registry currently has no verified vocabulary. Partial sequence results are explicitly labelled, and unknown, unavailable, review-pending, or deprecated mappings never produce invented text.
 - A lightweight API environment (no PyTorch/OpenCV) plus an optional ML dependency group.
 - A GitHub Actions CI workflow running backend and frontend checks.
 - No trained recognition model, no real caption vocabulary, and no third-party datasets or weights.

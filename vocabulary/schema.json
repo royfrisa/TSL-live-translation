@@ -10,9 +10,29 @@
     "schema_version": { "const": "1.0" },
     "vocabulary_version": { "type": "string", "minLength": 1, "maxLength": 32 },
     "notice": { "type": ["string", "null"] },
-    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
+    "phrase_mappings": { "type": "array", "items": { "$ref": "#/$defs/phrase_mapping" } }
   },
   "$defs": {
+    "reviewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "role": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] }
+      }
+    },
+    "alternative": {
+      "type": "object",
+      "required": ["thai_caption", "english_caption"],
+      "additionalProperties": false,
+      "properties": {
+        "thai_caption": { "type": "string" },
+        "english_caption": { "type": "string" },
+        "context": { "type": ["string", "null"] }
+      }
+    },
     "entry": {
       "type": "object",
       "required": [
@@ -37,27 +57,48 @@
         },
         "vocabulary_version": { "type": "string", "minLength": 1, "maxLength": 32 },
         "source_reference": { "type": ["string", "null"] },
-        "reviewer": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "name": { "type": ["string", "null"] },
-            "role": { "type": ["string", "null"] },
-            "reviewed_at": { "type": ["string", "null"] }
-          }
-        },
+        "reviewer": { "$ref": "#/$defs/reviewer" },
         "alternatives": {
           "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["thai_caption", "english_caption"],
-            "additionalProperties": false,
-            "properties": {
-              "thai_caption": { "type": "string" },
-              "english_caption": { "type": "string" },
-              "context": { "type": ["string", "null"] }
-            }
-          }
+          "items": { "$ref": "#/$defs/alternative" }
+        }
+      }
+    },
+    "phrase_mapping": {
+      "type": "object",
+      "required": [
+        "phrase_id",
+        "gloss_sequence",
+        "display_name",
+        "mapping_status",
+        "review_status",
+        "vocabulary_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "phrase_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "gloss_sequence": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 32,
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+        },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "thai_caption": { "type": ["string", "null"] },
+        "english_caption": { "type": ["string", "null"] },
+        "usage_note": { "type": ["string", "null"] },
+        "mapping_status": {
+          "enum": ["draft", "pending_review", "approved", "deprecated"]
+        },
+        "review_status": {
+          "enum": ["unreviewed", "in_review", "approved", "rejected"]
+        },
+        "vocabulary_version": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "source_reference": { "type": ["string", "null"] },
+        "reviewer": { "$ref": "#/$defs/reviewer" },
+        "alternatives": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/alternative" }
         }
       }
     }

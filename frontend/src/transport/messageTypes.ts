@@ -151,13 +151,16 @@ export type ServerMessage =
 
 export type CaptionStatus =
   | "caption_ready"
+  | "partial_translation"
   | "unknown_gloss"
   | "translation_unavailable"
   | "review_required";
 
 /**
  * Server -> client: reviewed bilingual display mapping derived from one
- * prediction. Only caption_ready carries text; it is not a sentence translation.
+ * prediction. `caption_ready` is complete; `partial_translation` carries only
+ * reviewed text for some glosses and is never a complete translation. Other
+ * statuses carry no caption text.
  */
 export interface CaptionUpdateMessage {
   schema_version: typeof STREAM_SCHEMA_VERSION;
@@ -165,6 +168,7 @@ export interface CaptionUpdateMessage {
   stream_id: string;
   window_id: number;
   gloss_id: string | null;
+  gloss_sequence?: string[] | null;
   thai_caption: string | null;
   english_caption: string | null;
   caption_status: CaptionStatus;
@@ -172,6 +176,8 @@ export interface CaptionUpdateMessage {
   model_version: string | null;
   confidence: number | null;
   prediction_timestamp_ms: number | null;
+  sequence_start?: number | null;
+  sequence_end?: number | null;
   is_mock: boolean;
   usage_note: string | null;
 }

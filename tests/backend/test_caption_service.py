@@ -123,8 +123,9 @@ def test_status_reports_registry_versions(service: CaptionService) -> None:
 
     assert status.registry_loaded is True
     assert status.vocabulary_version == "0.0.1-test"
-    assert status.entry_count == 8
-    assert status.approved_entry_count == 3
+    assert status.entry_count == 10
+    assert status.approved_entry_count == 5
+    assert status.phrase_mapping_count == 2
 
 
 def test_malformed_prediction_is_rejected(service: CaptionService) -> None:
